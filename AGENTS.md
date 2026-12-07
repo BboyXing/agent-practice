@@ -5,6 +5,7 @@ These rules apply to every agent that teaches or continues this learning repo.
 ## Teaching loop
 
 - Each knowledge unit follows: concept → concrete example or diagram → user practice → verification.
+- After the learner answers a question: first correct the wrong parts, then give the complete correct answer. Do not skip or bury the correction.
 - Do not mark a section complete unless `docs/coverage.md` has `[x]` for it.
 - Keep `PROGRESS.md` and `LEARNER_STATE.md` current after each session.
 
