@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
@@ -15,7 +16,7 @@ class TicketRoute(BaseModel):
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
     client = DeepSeekClient()
     if not client.api_key:
         print("缺少 DEEPSEEK_API_KEY：请复制 .env.example 为 .env 并填入 Key。")

@@ -18,7 +18,8 @@
 ```bash
 cd 01_model_api
 ../.venv/bin/python -m pytest -q          # 离线测试（不需要 Key）
-cp ../.env.example ../.env && 填入 Key
+cd .. && cp .env.example .env             # 回到仓库根，复制后填入 Key
+cd 01_model_api
 ../.venv/bin/python demo.py               # 真跑 DeepSeek
 ```
 
