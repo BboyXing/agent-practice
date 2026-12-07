@@ -1,0 +1,25 @@
+# 周一 · 第一章：模型调用边界
+
+## 概念要点
+
+- 模型返回的是「候选内容」，不是可信系统状态；Agent Loop 会把本次输出当下一轮输入，所以必须把候选变成可校验、可追踪、可恢复的消息。
+- 真实主链：任务目标与可信上下文 → Model Adapter 组装请求 → 候选输出/结构化事件 → Schema 与业务规则校验 → 稳定 ModelResult 或错误语义 → Loop 决定下一步。
+- 参数不是「质量旋钮」：temperature/top_p 只是采样，max_tokens 是输出预算；校验必须前置。
+- Structured Output 四层分工：JSON（格式）→ Schema（形状）→ Pydantic（应用侧拦截）→ 业务校验（内容正确）。
+- 重试有分类、有预算、有终止；只包无副作用的模型请求，写工具另用幂等/审批策略。
+- Model Adapter 让 Loop 只依赖 `generate()`，换供应商不改循环。
+
+## 为什么这样设计（3–8 句）
+
+本模块把「模型调用」做成一扇窄门：请求侧用 `ModelOptions.validate` 把非法参数挡在线上之前；返回侧统一成 `ModelResult`，成功、错误码、是否可重试、trace_id 一目了然，Loop 永远不用解析堆栈。流式输出把供应商 chunk 先解析成内部 `ModelStreamEvent`，并在收到第一个 content 分片时记下 TTFT，而不是把供应商原始字节直接透传。结构化输出在模型返回 JSON 之后还要过 Pydantic，证明「结构正确」之后才进入业务。重试被限制在只读的模型请求上，避免把「重试」误用到后面会写库、下单的工具调用。
+
+## 运行与验收
+
+```bash
+cd 01_model_api
+../.venv/bin/python -m pytest -q          # 离线测试（不需要 Key）
+cp ../.env.example ../.env && 填入 Key
+../.venv/bin/python demo.py               # 真跑 DeepSeek
+```
+
+验收：pytest 全绿；`demo.py` 非流式/流式/结构化三段都能跑通；能讲出五层心智模型、五检查点和「模型只产出候选动作」。
