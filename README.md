@@ -10,6 +10,12 @@
 4. 每天完成后勾选 `PROGRESS.md` 并 `git add -A && git commit -m "day-N done"`。
 5. 遇到需要用户输入的问题，在 `PROGRESS.md` 顶部写 `BLOCKED: ...`。
 
+## 教学呈现规则
+
+- 简单概念用短 Mermaid 或真实代码例子。
+- 复杂流程、多组件、多方对比、诊断用 `answer-me-with-html` 生成图解页，放在 `lessons/`。
+- 短问答不强行配图。完整规则见 `AGENTS.md`。
+
 ## 目录
 
 ```text
