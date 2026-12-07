@@ -22,6 +22,8 @@
 - 字段约束放 Pydantic 字段；纯跨字段规则放 `model_validator(mode="after")`；需要可信外部上下文的规则放返回后的业务校验。
 - TTFT 记在第一个非空 content 分片，HTTP 200 不代表首 token 已到。
 - `json_object` 只保证合法 JSON；必须把 Pydantic Schema 写进 prompt，返回后再用 `model_validate` 强制校验。
+- 上下文是总预算：系统规则 / 当前证据 / 输出空间三份分开；JSON 被截断要分类为 `LENGTH`（预算不足），不能当格式错误重试原请求。
+- 供应商差异收敛在 Adapter：共享契约用有界枚举（如 `FinishReason`），未知值用 `UNKNOWN` 兜底。
 
 ## 需要继续强化的点
 

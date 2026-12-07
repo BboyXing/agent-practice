@@ -16,10 +16,10 @@
 
 ### 1.2 从模型 API 到可控输入输出
 
-- [~] Chat Completions 与 Responses 的差异和选型
+- [x] Chat Completions 与 Responses 的差异和选型
 - [~] role / content / tool_calls 字段语义
 - [x] temperature / top_p / max_tokens 的工程取舍
-- [~] Context Window、三份预算、截断处理
+- [x] Context Window、三份预算、截断处理
 - [x] Structured Output 总览
 - [x] 失败阶段分类与有界重试
 - [x] Model Adapter 隔离供应商

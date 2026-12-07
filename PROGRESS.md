@@ -19,9 +19,9 @@ Day 1 未完成。剩余：1.2 的 Chat Completions vs Responses、Context 三�
 
 - [x] 1.1 角色切换、Agent=LLM+Tool、五阶段
 - [x] 1.1 五检查点 + 常见框架位置
-- [~] 1.2 Chat Completions vs Responses
+- [x] 1.2 Chat Completions vs Responses
 - [x] 1.2 参数 temperature / top_p / max_tokens
-- [~] 1.2 Context Window 三份预算与截断处理
+- [x] 1.2 Context Window 三份预算与截断处理
 - [x] 1.2 Structured Output 总览
 - [x] 1.2 失败分类 / 有界重试
 - [x] 1.2 Model Adapter
