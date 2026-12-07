@@ -1,6 +1,7 @@
 from .messages import Message
 from .options import ModelOptions
 from .result import ModelResult
+from .result import TokenUsage
 from .provider import ModelProvider
 from .sse import parse_sse
 from .deepseek import DeepSeekClient, ModelStreamEvent, StructuredOutputError
@@ -10,6 +11,7 @@ __all__ = [
     "Message",
     "ModelOptions",
     "ModelResult",
+    "TokenUsage",
     "ModelProvider",
     "parse_sse",
     "DeepSeekClient",

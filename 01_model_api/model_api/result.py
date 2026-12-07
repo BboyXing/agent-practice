@@ -1,6 +1,13 @@
 from dataclasses import dataclass
 
 
+@dataclass(frozen=True)
+class TokenUsage:
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
+
 @dataclass
 class ModelResult:
     """Adapter 的统一返回：把「这次调用发生了什么」压缩成 Loop 可判断的字段。"""
@@ -10,3 +17,4 @@ class ModelResult:
     error_code: str | None = None
     retryable: bool = False
     trace_id: str | None = None
+    usage: TokenUsage | None = None

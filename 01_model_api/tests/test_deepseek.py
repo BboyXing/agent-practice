@@ -52,10 +52,21 @@ class Route(BaseModel):
 
 
 def test_generate_builds_payload_and_returns_ok():
-    http = FakeHTTP(FakeResp(200, {"id": "cmpl-1", "choices": [{"message": {"content": "你好"}}]}))
+    http = FakeHTTP(
+        FakeResp(
+            200,
+            {
+                "id": "cmpl-1",
+                "choices": [{"message": {"content": "你好"}}],
+                "usage": {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7},
+            },
+        )
+    )
     client = DeepSeekClient(api_key="k", http=http)
     result = client.generate([Message("user", "hi")], ModelOptions())
     assert result.ok and result.text == "你好" and result.trace_id == "cmpl-1"
+    assert result.usage.total_tokens == 7
+    assert result.usage.prompt_tokens == 5
     payload = http.calls[0][1]
     assert payload["model"] == "deepseek-chat"
     assert payload["stream"] is False
@@ -82,6 +93,7 @@ def test_stream_captures_ttft_and_terminal_event():
     done = events[-1]
     assert text == "你好"
     assert done.kind == "done" and done.finish_reason == "stop"
+    assert done.usage.total_tokens == 3
     assert done.ttft_ms is not None and done.total_ms is not None
 
 

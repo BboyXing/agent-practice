@@ -11,7 +11,7 @@ from pydantic import BaseModel, ValidationError
 
 from .messages import Message
 from .options import ModelOptions
-from .result import ModelResult
+from .result import ModelResult, TokenUsage
 from .sse import parse_sse
 
 
@@ -24,7 +24,7 @@ class ModelStreamEvent:
     kind: str  # "chunk" | "done"
     text: str = ""
     finish_reason: str | None = None
-    usage: dict | None = None
+    usage: TokenUsage | None = None
     ttft_ms: float | None = None
     total_ms: float | None = None
     error_code: str | None = None
@@ -103,8 +103,18 @@ class DeepSeekClient:
                 ok=True,
                 text=data["choices"][0]["message"]["content"],
                 trace_id=data.get("id") or resp.headers.get("x-request-id"),
+                usage=self._token_usage(data.get("usage")),
             )
         return self._error_result(resp.status_code)
+
+    def _token_usage(self, data: dict | None) -> TokenUsage | None:
+        if not data:
+            return None
+        return TokenUsage(
+            prompt_tokens=data.get("prompt_tokens", 0),
+            completion_tokens=data.get("completion_tokens", 0),
+            total_tokens=data.get("total_tokens", 0),
+        )
 
     def _error_result(self, status: int) -> ModelResult:
         if status in (401, 403):
@@ -147,7 +157,7 @@ class DeepSeekClient:
                     if choices[0].get("finish_reason"):
                         finish_reason = choices[0]["finish_reason"]
                     if event.get("usage"):
-                        usage = event["usage"]
+                        usage = self._token_usage(event["usage"])
         except httpx.TimeoutException:
             yield ModelStreamEvent(kind="done", error_code="timeout")
             return
