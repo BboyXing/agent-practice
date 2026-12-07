@@ -13,7 +13,7 @@ BLOCKED: （无）
 
 ## 当前位置
 
-Day 1 未完成。剩余：1.2 的 Chat Completions vs Responses、Context 三份预算/截断处理，以及用户 3–8 句复述。
+Day 1 已完成。当前进行 Day 2 · 1.3 Streaming。
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
