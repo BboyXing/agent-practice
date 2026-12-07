@@ -29,6 +29,7 @@
 
 - “格式 / 结构 / 取值 / 业务内容”四层术语要说得更精确。
 - “模型提议，Loop 裁决”的分工要形成条件反射。
+- `ModelResult.error_code` 容易误写为“厂商原始错误码”；需要反复确认它是内部归一化错误码（`rate_limited` / `auth_error` / `truncated_output`…），厂商原始码只留在 Trace/审计。
 - Chat Completions 与 Responses 的差异、完整 Streaming 链路、Prompt Engineering、LLM Gateway 尚未系统学习。
 
 ## 当前产物
