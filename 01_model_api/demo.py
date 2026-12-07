@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from model_api import DeepSeekClient, Message, ModelOptions
 
@@ -13,6 +13,12 @@ class TicketRoute(BaseModel):
     queue: Literal["account", "payment", "technical"]
     priority: Literal["low", "normal", "high"]
     reason: str = Field(min_length=5, max_length=120)
+
+    @model_validator(mode="after")
+    def high_priority_needs_detail(self):
+        if self.priority == "high" and len(self.reason) < 20:
+            raise ValueError("high 优先级需要更充分的理由")
+        return self
 
 
 def main() -> None:
