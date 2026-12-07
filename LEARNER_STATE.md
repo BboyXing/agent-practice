@@ -1,0 +1,31 @@
+# LEARNER_STATE（学习者当前状态）
+
+## 偏好与约束
+
+- 中文讲解；每天 4h+；路线 B，目标是把基础夯实，不只追速度。
+- 固定循环：讲概念 → 带读文档/代码 → 用户动手 → pytest + 复述验收。
+- `AI-Agent/` 当占位，不修改、不依赖；所有实操在 `agent-practice/`。
+- 模型：DeepSeek；Key 放 `.env`，不提交、不打印。
+
+## 已经能正确解释的点（换 Agent 不必重讲）
+
+- Tool Call 只是候选动作，真实执行由程序和 Runtime 负责。
+- `permission_denied` 是确定性拒绝，不能自动重试；`401 auth_error` 是配置问题，应终止并修配置。
+- 限流、网络异常、超时（模型请求）可有限重试；写工具超时可能“结果不明”，不能盲目重放。
+- Context 负责把 Tool Result 装配进下一轮消息；Loop 负责继续/停止的程序裁决。
+- 动作指纹应在执行前计算，不能等输出出来再判断；相同动作不一定是死循环，要看相关状态是否变化。
+- JSON 合法 ≠ Schema 字段正确 ≠ 取值约束正确 ≠ 业务内容正确。
+- 字段约束放 Pydantic 字段；纯跨字段规则放 `model_validator(mode="after")`；需要可信外部上下文的规则放返回后的业务校验。
+- TTFT 记在第一个非空 content 分片，HTTP 200 不代表首 token 已到。
+- `json_object` 只保证合法 JSON；必须把 Pydantic Schema 写进 prompt，返回后再用 `model_validate` 强制校验。
+
+## 需要继续强化的点
+
+- “格式 / 结构 / 取值 / 业务内容”四层术语要说得更精确。
+- “模型提议，Loop 裁决”的分工要形成条件反射。
+- Chat Completions 与 Responses 的差异、完整 Streaming 链路、Prompt Engineering、LLM Gateway 尚未系统学习。
+
+## 当前产物
+
+- `01_model_api`：模型适配器、SSE 解析、TTFT、结构化输出、有界重试。
+- 20 个 pytest 全绿；`demo.py` 三段真跑通。
