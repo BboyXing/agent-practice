@@ -1,6 +1,6 @@
 from .messages import Message
 from .options import ModelOptions
-from .result import ModelResult
+from .result import FinishReason, ModelResult
 from .result import TokenUsage
 from .provider import ModelProvider
 from .sse import parse_sse
@@ -11,6 +11,7 @@ __all__ = [
     "Message",
     "ModelOptions",
     "ModelResult",
+    "FinishReason",
     "TokenUsage",
     "ModelProvider",
     "parse_sse",

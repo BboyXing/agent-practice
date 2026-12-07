@@ -1,4 +1,13 @@
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class FinishReason(StrEnum):
+    STOP = "stop"
+    LENGTH = "length"
+    TOOL_CALLS = "tool_calls"
+    CONTENT_FILTER = "content_filter"
+    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True)
@@ -18,3 +27,4 @@ class ModelResult:
     retryable: bool = False
     trace_id: str | None = None
     usage: TokenUsage | None = None
+    finish_reason: FinishReason | None = None

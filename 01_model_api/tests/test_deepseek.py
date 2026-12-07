@@ -3,7 +3,7 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from model_api import DeepSeekClient, Message, ModelOptions
+from model_api import DeepSeekClient, FinishReason, Message, ModelOptions
 from model_api.deepseek import StructuredOutputError
 
 
@@ -92,7 +92,7 @@ def test_stream_captures_ttft_and_terminal_event():
     text = "".join(e.text for e in events if e.kind == "chunk")
     done = events[-1]
     assert text == "你好"
-    assert done.kind == "done" and done.finish_reason == "stop"
+    assert done.kind == "done" and done.finish_reason == FinishReason.STOP
     assert done.usage.total_tokens == 3
     assert done.ttft_ms is not None and done.total_ms is not None
 

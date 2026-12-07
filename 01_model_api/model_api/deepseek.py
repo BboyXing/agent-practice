@@ -11,7 +11,17 @@ from pydantic import BaseModel, ValidationError
 
 from .messages import Message
 from .options import ModelOptions
-from .result import ModelResult, TokenUsage
+from .result import FinishReason, ModelResult, TokenUsage
+
+
+_FINISH_REASON_MAP = {
+    "stop": FinishReason.STOP,
+    "length": FinishReason.LENGTH,
+    "max_output_tokens": FinishReason.LENGTH,
+    "tool_calls": FinishReason.TOOL_CALLS,
+    "function_call": FinishReason.TOOL_CALLS,
+    "content_filter": FinishReason.CONTENT_FILTER,
+}
 from .sse import parse_sse
 
 
@@ -23,7 +33,7 @@ class StructuredOutputError(Exception):
 class ModelStreamEvent:
     kind: str  # "chunk" | "done"
     text: str = ""
-    finish_reason: str | None = None
+    finish_reason: FinishReason | None = None
     usage: TokenUsage | None = None
     ttft_ms: float | None = None
     total_ms: float | None = None
@@ -104,8 +114,14 @@ class DeepSeekClient:
                 text=data["choices"][0]["message"]["content"],
                 trace_id=data.get("id") or resp.headers.get("x-request-id"),
                 usage=self._token_usage(data.get("usage")),
+                finish_reason=self._finish_reason(data["choices"][0].get("finish_reason")),
             )
         return self._error_result(resp.status_code)
+
+    def _finish_reason(self, raw: str | None) -> FinishReason | None:
+        if raw is None:
+            return None
+        return _FINISH_REASON_MAP.get(raw, FinishReason.UNKNOWN)
 
     def _token_usage(self, data: dict | None) -> TokenUsage | None:
         if not data:
@@ -155,7 +171,7 @@ class DeepSeekClient:
                             ttft = (time.monotonic() - t0) * 1000
                         yield ModelStreamEvent(kind="chunk", text=piece)
                     if choices[0].get("finish_reason"):
-                        finish_reason = choices[0]["finish_reason"]
+                        finish_reason = self._finish_reason(choices[0]["finish_reason"])
                     if event.get("usage"):
                         usage = self._token_usage(event["usage"])
         except httpx.TimeoutException:
