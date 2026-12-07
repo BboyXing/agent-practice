@@ -10,9 +10,9 @@
 - [x] Agent = LLM + Tool；Tool Call 是候选动作
 - [x] Prompt → Context → Harness → Loop → Graph 五阶段
 - [x] 五个检查点
-- [~] Pi / Codex / Claude Code / LangGraph 的位置
-- [ ] 最小 Loop 距离生产级 Coding Agent 还差什么
-- [ ] 四项能力、学习路径、AI Coding 协作
+- [x] Pi / Codex / Claude Code / LangGraph 的位置
+- [x] 最小 Loop 距离生产级 Coding Agent 还差什么
+- [x] 四项能力、学习路径、AI Coding 协作
 
 ### 1.2 从模型 API 到可控输入输出
 

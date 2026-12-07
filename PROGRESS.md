@@ -17,6 +17,7 @@ Day 1 未完成。剩余：1.2 的 Chat Completions vs Responses、Context 三�
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
+- [x] Day 1 全部完成
 - [x] 1.1 角色切换、Agent=LLM+Tool、五阶段
 - [x] 1.1 五检查点 + 常见框架位置
 - [x] 1.2 Chat Completions vs Responses
@@ -27,7 +28,7 @@ Day 1 未完成。剩余：1.2 的 Chat Completions vs Responses、Context 三�
 - [x] 1.2 Model Adapter
 - [x] `01_model_api` 代码 + 20 pytest 全绿
 - [x] `demo.py` 非流式 / 流式 / 结构化真跑通
-- [ ] 用户 3–8 句复述
+- [x] 用户 3–8 句复述
 
 ## Day 2 · 12/08 · 第一章 1.3 Streaming
 
