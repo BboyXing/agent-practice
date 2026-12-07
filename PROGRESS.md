@@ -15,7 +15,7 @@ BLOCKED: （无）
 - [x] 代码：DeepSeek 适配器（generate / stream+SSE+TTFT / generate_structured）
 - [x] 代码：有界重试 call_with_policy
 - [x] 离线测试 pytest 全绿
-- [ ] 用户配好 Key 后 `demo.py` 真跑通（需要用户操作）
+- [x] 用户配好 Key 后 `demo.py` 真跑通（非流式/流式/结构化三段均通过）
 - [ ] 复述：五层心智模型 + 五检查点 + 「模型只产出候选动作」
 
 ## 周二 · 第二章 Tool Runtime（02_tool_runtime）

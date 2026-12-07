@@ -92,6 +92,7 @@ def test_structured_output_parses_and_validates():
     out = client.generate_structured([Message("user", "x")], ModelOptions(), Route)
     assert out.queue == "account"
     assert http.calls[0][1]["response_format"] == {"type": "json_object"}
+    assert "queue" in http.calls[0][1]["messages"][0]["content"]
 
 
 def test_structured_output_rejects_bad_json():

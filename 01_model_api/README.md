@@ -6,6 +6,7 @@
 - 真实主链：任务目标与可信上下文 → Model Adapter 组装请求 → 候选输出/结构化事件 → Schema 与业务规则校验 → 稳定 ModelResult 或错误语义 → Loop 决定下一步。
 - 参数不是「质量旋钮」：temperature/top_p 只是采样，max_tokens 是输出预算；校验必须前置。
 - Structured Output 四层分工：JSON（格式）→ Schema（形状）→ Pydantic（应用侧拦截）→ 业务校验（内容正确）。
+- DeepSeek 的 `json_object` 模式只保证「是合法 JSON」，不保证字段；`generate_structured` 会把 Pydantic schema 写进 system prompt，再在应用侧用 `model_validate` 强制校验。
 - 重试有分类、有预算、有终止；只包无副作用的模型请求，写工具另用幂等/审批策略。
 - Model Adapter 让 Loop 只依赖 `generate()`，换供应商不改循环。
 

@@ -165,7 +165,13 @@ class DeepSeekClient:
         options: ModelOptions,
         schema: type[BaseModel],
     ) -> BaseModel:
-        system = Message("system", "只输出一个 JSON 对象，不要输出 Markdown 或其他文本。")
+        schema_text = json.dumps(schema.model_json_schema(), ensure_ascii=False, indent=2)
+        system = Message(
+            "system",
+            "只输出一个 JSON 对象，不要输出 Markdown 或其他文本。"
+            "必须严格符合以下 JSON Schema，不要增加未要求的字段：\n"
+            f"{schema_text}",
+        )
         payload = self._payload(
             [system, *messages], options, stream=False, response_format={"type": "json_object"}
         )
