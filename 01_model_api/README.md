@@ -34,3 +34,9 @@ cd 01_model_api
 - `build_mini_gateway("routes.yaml", providers)`：从 YAML 装配 Gateway。
 
 首 token 前允许 fallback；首 token 发出后不再静默切换供应商。
+
+## 真实 Adapter 与观测
+
+- `smoke_real_adapter.py`：用真实 DeepSeek 跑非流式 / SSE / 结构化 smoke。
+- `observability.py`：`CostLedger` 记录 token 成本；`Metrics` 记录成功率与 p95。
+- 运行：`../.venv/bin/python smoke_real_adapter.py`（需要 `.env`）。

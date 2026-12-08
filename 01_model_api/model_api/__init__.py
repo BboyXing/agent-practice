@@ -21,6 +21,7 @@ from .gateway import (
 )
 from .mini_gateway import MiniGateway
 from .config import build_mini_gateway, load_routes
+from .observability import CostEntry, CostLedger, Metrics, ModelPrice
 
 __all__ = [
     "Message",
@@ -51,4 +52,8 @@ __all__ = [
     "MiniGateway",
     "build_mini_gateway",
     "load_routes",
+    "CostEntry",
+    "CostLedger",
+    "Metrics",
+    "ModelPrice",
 ]

@@ -60,7 +60,8 @@
 - [x] Prompt 装配、路由、能力注册、fallback
 - [x] 普通/流式/结构化同一条主链
 - [x] 错误归一化、有界重试、Trace
-- [ ] 成本与并发治理（Day 5）
+- [x] Cost Ledger、成功率、p95
+- [ ] 并发限制 / backpressure（Day 5）
 - [x] 与 Agent Harness 的边界
 
 ### 1.7 阶段一项目
@@ -68,7 +69,7 @@
 - [x] OpenAI Compatible API 与内部领域模型（chat + SSE + structured）
 - [~] Router / Adapter / Prompt Bundle / Evidence / Failure（路由与配置已落地）
 - [~] Mini LLM Gateway 七轮扩展（第一轮进行中）
-- [~] 测试策略与掌握验收（50 tests，真实 Adapter 切换待补）
+- [~] 测试策略与掌握验收（56 tests，真实 Adapter smoke 已通过）
 
 ## 第二章（40k 字）
 
