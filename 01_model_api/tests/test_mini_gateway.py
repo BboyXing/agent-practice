@@ -12,6 +12,7 @@ from model_api import (
     TokenUsage,
 )
 from model_api.mini_gateway import MiniGateway
+from prompting import PromptBundle, PromptRegistry
 
 
 class FakeProvider:
@@ -139,3 +140,62 @@ def test_stream_does_not_fallback_after_first_token():
     assert '"content": "A"' in joined
     assert '"content": "B"' not in joined
     assert first.calls == 1 and second.calls == 0
+
+
+class RecordingProvider:
+    def __init__(self):
+        self.messages = None
+
+    def generate(self, messages, options):
+        self.messages = list(messages)
+        return ModelResult(ok=True, text="ok")
+
+
+def test_prompt_id_is_rendered_by_mini_gateway():
+    provider = RecordingProvider()
+    spec = ProviderSpec("a", "a-model", provider, ProviderCapabilities())
+    gateway = Gateway({"default": Route("default", ("a",))}, {"a": spec})
+    registry = PromptRegistry()
+    registry.register(
+        PromptBundle(
+            id="ticket",
+            version="1.0.0",
+            system_template="你是工单助手。",
+            user_template="{user_input}",
+            variables=("user_input",),
+            status="active",
+        )
+    )
+    mini = MiniGateway(gateway, prompt_registry=registry)
+    response = mini.chat_completions(
+        {
+            "model": "default",
+            "prompt_id": "ticket",
+            "variables": {"user_input": "客户无法登录"},
+        }
+    )
+    assert response["choices"][0]["message"]["content"] == "ok"
+    assert provider.messages[0].content == "你是工单助手。"
+    assert provider.messages[1].content == "客户无法登录"
+
+
+def test_prompt_id_missing_variable_returns_error():
+    provider = RecordingProvider()
+    spec = ProviderSpec("a", "a-model", provider, ProviderCapabilities())
+    gateway = Gateway({"default": Route("default", ("a",))}, {"a": spec})
+    registry = PromptRegistry()
+    registry.register(
+        PromptBundle(
+            id="ticket",
+            version="1.0.0",
+            system_template="你是工单助手。",
+            user_template="{user_input}",
+            variables=("user_input",),
+            status="active",
+        )
+    )
+    mini = MiniGateway(gateway, prompt_registry=registry)
+    response = mini.chat_completions(
+        {"model": "default", "prompt_id": "ticket", "variables": {}}
+    )
+    assert response["error"]["type"] == "prompt_error"

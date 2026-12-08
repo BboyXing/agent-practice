@@ -22,6 +22,7 @@ from .gateway import (
 from .mini_gateway import MiniGateway
 from .config import build_mini_gateway, load_routes
 from .observability import CostEntry, CostLedger, Metrics, ModelPrice
+from .backpressure import BackpressureError, ConcurrencyGate
 
 __all__ = [
     "Message",
@@ -56,4 +57,6 @@ __all__ = [
     "CostLedger",
     "Metrics",
     "ModelPrice",
+    "BackpressureError",
+    "ConcurrencyGate",
 ]

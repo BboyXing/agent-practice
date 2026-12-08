@@ -5,7 +5,7 @@ from hashlib import sha256
 from string import Formatter
 from typing import Mapping
 
-from model_api import Message
+from model_api.messages import Message
 
 
 class PromptRenderError(ValueError):

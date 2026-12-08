@@ -13,7 +13,7 @@ BLOCKED: （无）
 
 ## 当前位置
 
-Day 1–4 已完成。当前进行 Day 5 · 1.6 剩余 + 1.7 阶段一项目。
+Day 1–4 已完成。Day 5 仅剩 MiniGateway 取消接口（延后到 Day 9）；下一阶段进入 Day 6 · 2.1 + 2.2。
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
@@ -63,12 +63,14 @@ Day 1–4 已完成。当前进行 Day 5 · 1.6 剩余 + 1.7 阶段一项目。
 - [x] Gateway 结构化入口（json_schema 能力检查 + repair）
 - [x] 模型请求有限退避重试 → 失败后 fallback
 - [x] Cost Ledger / Metrics（成本、成功率、p95）
-- [ ] 并发限制 / backpressure
+- [x] 并发限制 / backpressure（有界闸门 + 快速失败）
 - [x] MiniGateway `chat_completions`（OpenAI 兼容请求/响应）+ 测试
 - [x] MiniGateway 流式 `chat.completions` SSE
 - [x] YAML 路由配置加载 + `routes.example.yaml`
 - [x] MiniGateway 结构化输出入口
 - [x] 真实 Adapter 切换（DeepSeek smoke：非流式/SSE/结构化均通过）
+- [x] PromptBundle 接入 MiniGateway（prompt_id + variables）
+- [ ] MiniGateway 取消接口（延后到 Day 9 Harness）
 - [x] 验收：2 分钟讲清主链；Fake/真实 Adapter 可切换；失败边界有测试
 
 ## Day 6 · 12/12 · 第二章 2.1 + 2.2

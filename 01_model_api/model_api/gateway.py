@@ -3,6 +3,7 @@ from __future__ import annotations
 import random
 import time
 import uuid
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Iterator
 
@@ -12,6 +13,7 @@ from .provider import ModelProvider
 from .retry import RETRYABLE
 from .result import ModelResult, TokenUsage
 from .streams import ModelStreamEvent
+from .backpressure import BackpressureError, ConcurrencyGate
 
 
 @dataclass(frozen=True)
@@ -69,12 +71,19 @@ class Gateway:
         providers: dict[str, ProviderSpec],
         max_attempts_per_candidate: int = 2,
         sleep_fn=time.sleep,
+        gate: ConcurrencyGate | None = None,
+        gate_timeout: float = 0.0,
     ) -> None:
         self.routes = routes
         self.providers = providers
         self.max_attempts_per_candidate = max_attempts_per_candidate
         self.sleep_fn = sleep_fn
+        self.gate = gate
+        self.gate_timeout = gate_timeout
         self.trace: list[GatewayTraceEvent] = []
+
+    def _slot(self):
+        return self.gate.slot(self.gate_timeout) if self.gate is not None else nullcontext()
 
     def generate(self, request: GatewayRequest) -> ModelResult:
         route = self.routes.get(request.route)
@@ -95,7 +104,11 @@ class Gateway:
             for candidate_attempt in range(1, self.max_attempts_per_candidate + 1):
                 attempted += 1
                 started = time.monotonic()
-                result = spec.provider.generate(request.messages, request.options)
+                try:
+                    with self._slot():
+                        result = spec.provider.generate(request.messages, request.options)
+                except BackpressureError:
+                    return ModelResult(ok=False, error_code="backpressure", retryable=True)
                 elapsed_ms = (time.monotonic() - started) * 1000
                 self.trace.append(
                     GatewayTraceEvent(
@@ -156,31 +169,35 @@ class Gateway:
             started = time.monotonic()
             emitted = False
             try:
-                for event in stream_method(request.messages, request.options):
-                    if event.kind == "chunk":
-                        emitted = True
-                        yield event
-                    elif event.kind == "done":
-                        elapsed_ms = event.total_ms or (time.monotonic() - started) * 1000
-                        self.trace.append(
-                            GatewayTraceEvent(
-                                trace_id=trace_id,
-                                provider=spec.name,
-                                model=spec.model,
-                                attempt=attempted,
-                                status="ok" if event.error_code is None else "failed",
-                                error_code=event.error_code,
-                                usage=event.usage,
-                                total_ms=elapsed_ms,
-                                ttft_ms=event.ttft_ms,
-                                tenant_id=request.tenant_id,
+                with self._slot():
+                    for event in stream_method(request.messages, request.options):
+                        if event.kind == "chunk":
+                            emitted = True
+                            yield event
+                        elif event.kind == "done":
+                            elapsed_ms = event.total_ms or (time.monotonic() - started) * 1000
+                            self.trace.append(
+                                GatewayTraceEvent(
+                                    trace_id=trace_id,
+                                    provider=spec.name,
+                                    model=spec.model,
+                                    attempt=attempted,
+                                    status="ok" if event.error_code is None else "failed",
+                                    error_code=event.error_code,
+                                    usage=event.usage,
+                                    total_ms=elapsed_ms,
+                                    ttft_ms=event.ttft_ms,
+                                    tenant_id=request.tenant_id,
+                                )
                             )
-                        )
-                        if event.error_code is not None and not emitted:
-                            last_error = event.error_code
-                            break
-                        yield event
-                        return
+                            if event.error_code is not None and not emitted:
+                                last_error = event.error_code
+                                break
+                            yield event
+                            return
+            except BackpressureError:
+                yield ModelStreamEvent(kind="done", error_code="backpressure")
+                return
             except Exception:
                 if emitted:
                     self.trace.append(

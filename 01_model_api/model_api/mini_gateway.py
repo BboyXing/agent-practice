@@ -9,25 +9,41 @@ from pydantic import BaseModel
 from .gateway import Gateway, GatewayRequest
 from .messages import Message
 from .options import ModelOptions
+from prompting import PromptRegistry, PromptRenderError
 from .repair import repair_structured
 
 
 class MiniGateway:
     """把内部 Gateway 暴露成 OpenAI 兼容的 chat.completions 接口。"""
 
-    def __init__(self, gateway: Gateway) -> None:
+    def __init__(
+        self,
+        gateway: Gateway,
+        prompt_registry: PromptRegistry | None = None,
+    ) -> None:
         self.gateway = gateway
+        self.prompt_registry = prompt_registry
 
     def _build_request(self, payload: dict[str, Any]) -> tuple[GatewayRequest | None, dict | None]:
         route = payload.get("model")
         if not route:
             return None, self._error("bad_request", "缺少 model（路由别名）", 400)
 
-        raw_messages = payload.get("messages")
-        if not isinstance(raw_messages, list) or not raw_messages:
-            return None, self._error("bad_request", "messages 不能为空", 400)
-
-        messages = [Message(m["role"], m.get("content") or "") for m in raw_messages]
+        if payload.get("prompt_id"):
+            if self.prompt_registry is None:
+                return None, self._error("bad_request", "未配置 PromptRegistry", 400)
+            try:
+                bundle = self.prompt_registry.get(
+                    payload["prompt_id"], payload.get("prompt_version")
+                )
+                messages = bundle.render(payload.get("variables", {}))
+            except (KeyError, PromptRenderError) as exc:
+                return None, self._error("prompt_error", str(exc), 400)
+        else:
+            raw_messages = payload.get("messages")
+            if not isinstance(raw_messages, list) or not raw_messages:
+                return None, self._error("bad_request", "messages 不能为空", 400)
+            messages = [Message(m["role"], m.get("content") or "") for m in raw_messages]
         options = ModelOptions(
             temperature=payload.get("temperature", 0.1),
             max_tokens=payload.get("max_tokens", 400),
