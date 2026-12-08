@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -28,8 +29,14 @@ def build_app() -> FastAPI:
     config_path = Path(__file__).with_name("routes.app.yaml")
     settings = load_provider_settings(config_path)
 
-    deepseek = DeepSeekClient(model=settings.get("deepseek", {}).get("model", "deepseek-chat"))
-    openai = OpenAIResponsesClient(model=settings.get("openai", {}).get("model", "gpt-5"))
+    deepseek_model = os.environ.get("DEEPSEEK_MODEL") or settings.get("deepseek", {}).get(
+        "model", "deepseek-chat"
+    )
+    openai_model = os.environ.get("OPENAI_MODEL") or settings.get("openai", {}).get(
+        "model", "gpt-5"
+    )
+    deepseek = DeepSeekClient(model=deepseek_model)
+    openai = OpenAIResponsesClient(model=openai_model)
     providers = {
         "deepseek": ProviderSpec(
             "deepseek",

@@ -16,9 +16,10 @@ def post(client: httpx.Client, base_url: str, payload: dict) -> tuple[int, dict]
     return response.status_code, response.json()
 
 
-def stream_text(client: httpx.Client, base_url: str, payload: dict) -> tuple[int, str, bool]:
+def stream_text(client: httpx.Client, base_url: str, payload: dict) -> tuple[int, str, bool, float | None]:
     text = ""
     done = False
+    ttft_ms = None
     with client.stream("POST", f"{base_url}/v1/chat/completions", json=payload) as response:
         for line in response.iter_lines():
             if line.startswith("data: [DONE]"):
@@ -26,9 +27,10 @@ def stream_text(client: httpx.Client, base_url: str, payload: dict) -> tuple[int
                 continue
             if line.startswith("data: "):
                 data = json.loads(line[6:])
+                ttft_ms = data.get("ttft_ms", ttft_ms)
                 for choice in data.get("choices") or []:
                     text += (choice.get("delta") or {}).get("content") or ""
-        return response.status_code, text, done
+        return response.status_code, text, done, ttft_ms
 
 
 def run_tests() -> dict:
@@ -90,7 +92,7 @@ def main() -> None:
         )
         evidence["live"]["deepseek_non_stream"] = {"status_code": status, "body": body}
 
-        status, text, done = stream_text(
+        status, text, done, ttft_ms = stream_text(
             client,
             args.base_url,
             {"model": "deepseek", **common, "stream": True, "max_tokens": 80},
@@ -99,6 +101,7 @@ def main() -> None:
             "status_code": status,
             "text": text,
             "terminal_done": done,
+            "ttft_ms": ttft_ms,
         }
 
         schema = {

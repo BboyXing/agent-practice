@@ -147,6 +147,8 @@ class MiniGateway:
                     "object": "chat.completion.chunk",
                     "model": request.route,
                     "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
+                    "ttft_ms": event.ttft_ms,
+                    "total_ms": event.total_ms,
                 }
             )
             yield "data: [DONE]\n\n"
