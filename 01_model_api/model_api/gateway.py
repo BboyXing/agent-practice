@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -8,6 +9,7 @@ from typing import Iterator
 from .messages import Message
 from .options import ModelOptions
 from .provider import ModelProvider
+from .retry import RETRYABLE
 from .result import ModelResult, TokenUsage
 from .streams import ModelStreamEvent
 
@@ -55,14 +57,23 @@ class GatewayTraceEvent:
     usage: TokenUsage | None
     total_ms: float
     ttft_ms: float | None = None
+    tenant_id: str = "default"
 
 
 class Gateway:
     """统一模型调用入口：路由、能力检查、fallback、Trace。"""
 
-    def __init__(self, routes: dict[str, Route], providers: dict[str, ProviderSpec]) -> None:
+    def __init__(
+        self,
+        routes: dict[str, Route],
+        providers: dict[str, ProviderSpec],
+        max_attempts_per_candidate: int = 2,
+        sleep_fn=time.sleep,
+    ) -> None:
         self.routes = routes
         self.providers = providers
+        self.max_attempts_per_candidate = max_attempts_per_candidate
+        self.sleep_fn = sleep_fn
         self.trace: list[GatewayTraceEvent] = []
 
     def generate(self, request: GatewayRequest) -> ModelResult:
@@ -81,25 +92,33 @@ class Gateway:
             required = route.required_capabilities | request.required_capabilities
             if not self._capable(spec, required):
                 continue
-            attempted += 1
-            started = time.monotonic()
-            result = spec.provider.generate(request.messages, request.options)
-            elapsed_ms = (time.monotonic() - started) * 1000
-            self.trace.append(
-                GatewayTraceEvent(
-                    trace_id=trace_id,
-                    provider=spec.name,
-                    model=spec.model,
-                    attempt=attempted,
-                    status="ok" if result.ok else "failed",
-                    error_code=result.error_code,
-                    usage=result.usage,
-                    total_ms=elapsed_ms,
+            for candidate_attempt in range(1, self.max_attempts_per_candidate + 1):
+                attempted += 1
+                started = time.monotonic()
+                result = spec.provider.generate(request.messages, request.options)
+                elapsed_ms = (time.monotonic() - started) * 1000
+                self.trace.append(
+                    GatewayTraceEvent(
+                        trace_id=trace_id,
+                        provider=spec.name,
+                        model=spec.model,
+                        attempt=attempted,
+                        status="ok" if result.ok else "failed",
+                        error_code=result.error_code,
+                        usage=result.usage,
+                        total_ms=elapsed_ms,
+                        tenant_id=request.tenant_id,
+                    )
                 )
-            )
-            if result.ok:
-                return result
-            last_result = result
+                if result.ok:
+                    return result
+                last_result = result
+                if (
+                    result.error_code not in RETRYABLE
+                    or candidate_attempt == self.max_attempts_per_candidate
+                ):
+                    break
+                self.sleep_fn(min(2 ** (candidate_attempt - 1), 4) + random.random() / 10)
 
         if attempted == 0:
             return ModelResult(ok=False, error_code="capability_not_supported", retryable=False)
@@ -154,6 +173,7 @@ class Gateway:
                                 usage=event.usage,
                                 total_ms=elapsed_ms,
                                 ttft_ms=event.ttft_ms,
+                                tenant_id=request.tenant_id,
                             )
                         )
                         if event.error_code is not None and not emitted:
@@ -173,6 +193,7 @@ class Gateway:
                             error_code="stream_failed",
                             usage=None,
                             total_ms=(time.monotonic() - started) * 1000,
+                            tenant_id=request.tenant_id,
                         )
                     )
                     yield ModelStreamEvent(kind="done", error_code="stream_failed")
@@ -187,6 +208,7 @@ class Gateway:
                         error_code="stream_failed",
                         usage=None,
                         total_ms=(time.monotonic() - started) * 1000,
+                        tenant_id=request.tenant_id,
                     )
                 )
                 continue
@@ -203,6 +225,7 @@ class Gateway:
                         error_code="stream_incomplete",
                         usage=None,
                         total_ms=(time.monotonic() - started) * 1000,
+                        tenant_id=request.tenant_id,
                     )
                 )
                 yield ModelStreamEvent(kind="done", error_code="stream_incomplete")

@@ -26,14 +26,21 @@ def ok(text="你好"):
     return ModelResult(ok=True, text=text, usage=TokenUsage(total_tokens=3))
 
 
-def make_gateway(route, deepseek_caps, openai_caps, deepseek_result=None, openai_result=None):
+def make_gateway(
+    route,
+    deepseek_caps,
+    openai_caps,
+    deepseek_result=None,
+    openai_result=None,
+    sleep_fn=lambda _: None,
+):
     deepseek = FakeProvider([deepseek_result or ok("deepseek")])
     openai = FakeProvider([openai_result or ok("openai")])
     providers = {
         "deepseek": ProviderSpec("deepseek", "deepseek-chat", deepseek, deepseek_caps),
         "openai": ProviderSpec("openai", "gpt-5", openai, openai_caps),
     }
-    return Gateway({route.alias: route}, providers), deepseek, openai
+    return Gateway({route.alias: route}, providers, sleep_fn=sleep_fn), deepseek, openai
 
 
 def test_route_alias_selects_first_candidate():
@@ -71,9 +78,33 @@ def test_fallback_to_next_candidate_and_trace():
     )
     result = gateway.generate(GatewayRequest(route="default", messages=[Message("user", "hi")]))
     assert result.ok and result.text == "openai"
-    assert deepseek.calls == 1 and openai.calls == 1
-    assert [event.provider for event in gateway.trace] == ["deepseek", "openai"]
+    assert deepseek.calls == 2 and openai.calls == 1
+    assert [event.provider for event in gateway.trace] == ["deepseek", "deepseek", "openai"]
     assert gateway.trace[0].error_code == "rate_limited"
+
+
+def test_retry_succeeds_on_same_candidate_before_fallback():
+    provider = FakeProvider(
+        [
+            ModelResult(ok=False, error_code="rate_limited", retryable=True),
+            ok("recovered"),
+        ]
+    )
+    spec = ProviderSpec("deepseek", "deepseek-chat", provider, ProviderCapabilities())
+    gateway = Gateway({"default": Route("default", ("deepseek",))}, {"deepseek": spec}, sleep_fn=lambda _: None)
+    result = gateway.generate(GatewayRequest(route="default", messages=[Message("user", "hi")]))
+    assert result.ok and result.text == "recovered"
+    assert provider.calls == 2
+    assert len(gateway.trace) == 2
+
+
+def test_non_retryable_error_does_not_retry():
+    provider = FakeProvider([ModelResult(ok=False, error_code="auth_error", retryable=False)])
+    spec = ProviderSpec("deepseek", "deepseek-chat", provider, ProviderCapabilities())
+    gateway = Gateway({"default": Route("default", ("deepseek",))}, {"deepseek": spec}, sleep_fn=lambda _: None)
+    result = gateway.generate(GatewayRequest(route="default", messages=[Message("user", "hi")]))
+    assert not result.ok and result.error_code == "auth_error"
+    assert provider.calls == 1
 
 
 def test_no_capable_provider_returns_error():

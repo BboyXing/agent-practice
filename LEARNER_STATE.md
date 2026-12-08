@@ -44,12 +44,13 @@
 - “格式 / 结构 / 取值 / 业务内容”四层术语要更精确。
 - `ModelResult.error_code` 要习惯说成内部归一化错误码，厂商原始码只留 Trace/审计。
 - 并发限制 / backpressure 还没实现；Cost Ledger、成功率、p95 已学并有测试。
+- `Gateway.generate` 已接有限退避重试；`Gateway.stream` 目前首 token 前做候选 fallback，同候选退避重试尚未接。
 - 流式与结构化主链均已落地，统一走 Gateway 的能力检查与 repair。
 - 1.7 Mini LLM Gateway 已完成 chat/SSE/structured 与 YAML 路由；第二章及之后未开始。
 
 ## 当前产物
 
 - `01_model_api`：Adapter、SSE、TTFT、结构化输出、retry、RunEvent/EventStore/SSE Gateway、PromptBundle/Registry、repair loop、Gateway。
-- 56 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
+- 58 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
 - MiniGateway 已支持 OpenAI 兼容 `chat.completions`、SSE 流式、YAML 路由配置。
 - 真实 DeepSeek Adapter smoke 已通过（非流式/SSE/结构化）；Cost Ledger、成功率、p95 已有测试。
