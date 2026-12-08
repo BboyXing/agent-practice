@@ -56,11 +56,12 @@
 
 ### 1.6 LLM Gateway
 
-- [ ] 统一请求/结果/Adapter 协议
-- [ ] Prompt 装配、路由、能力注册、fallback
-- [ ] 普通/流式/结构化同一条主链
-- [ ] 错误归一化、有界重试、Trace、成本与并发
-- [ ] 与 Agent Harness 的边界
+- [x] 统一请求/结果/Adapter 协议
+- [x] Prompt 装配、路由、能力注册、fallback
+- [ ] 普通/流式/结构化同一条主链（Day 5）
+- [x] 错误归一化、有界重试、Trace
+- [ ] 成本与并发治理（Day 5）
+- [x] 与 Agent Harness 的边界
 
 ### 1.7 阶段一项目
 

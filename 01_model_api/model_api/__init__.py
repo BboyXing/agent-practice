@@ -10,6 +10,14 @@ from .repair import RepairResult, repair_structured
 from .run_events import RunEvent, RunEventType
 from .event_store import EventStore
 from .sse_gateway import encode_sse, replay_sse
+from .gateway import (
+    Gateway,
+    GatewayRequest,
+    GatewayTraceEvent,
+    ProviderCapabilities,
+    ProviderSpec,
+    Route,
+)
 
 __all__ = [
     "Message",
@@ -31,4 +39,10 @@ __all__ = [
     "EventStore",
     "encode_sse",
     "replay_sse",
+    "Gateway",
+    "GatewayRequest",
+    "GatewayTraceEvent",
+    "ProviderCapabilities",
+    "ProviderSpec",
+    "Route",
 ]

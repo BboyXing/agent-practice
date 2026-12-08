@@ -13,7 +13,7 @@ BLOCKED: （无）
 
 ## 当前位置
 
-Day 1–3 已完成。当前进行 Day 4 · 1.5 Structured Output 深挖 + 1.6 LLM Gateway 核心。
+Day 1–4 已完成。当前进行 Day 5 · 1.6 剩余 + 1.7 阶段一项目。
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
@@ -51,10 +51,11 @@ Day 1–3 已完成。当前进行 Day 4 · 1.5 Structured Output 深挖 + 1.6 L
 
 ## Day 4 · 12/10 · 第一章 1.5 + 1.6 核心
 
+- [x] Day 4 全部完成
 - [x] Structured Output 三层校验、原生 structured output、repair loop、失败降级
-- [ ] LLM Gateway 统一请求/结果、Provider Protocol、路由、fallback、Trace
+- [x] LLM Gateway 统一请求/结果、Provider Protocol、路由、fallback、Trace
 - [x] 产物：`01_model_api/repair.py` + tests
-- [ ] 产物：`01_model_api/gateway.py` + 路由/fallback + Fake Provider 测试
+- [x] 产物：`01_model_api/gateway.py` + 路由/fallback + Fake Provider 测试
 
 ## Day 5 · 12/11 · 第一章 1.6 剩余 + 1.7 项目
 
