@@ -18,6 +18,7 @@ from .gateway import (
     ProviderSpec,
     Route,
 )
+from .mini_gateway import MiniGateway
 
 __all__ = [
     "Message",
@@ -45,4 +46,5 @@ __all__ = [
     "ProviderCapabilities",
     "ProviderSpec",
     "Route",
+    "MiniGateway",
 ]
