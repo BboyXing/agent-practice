@@ -31,10 +31,10 @@
 - [x] Provider chunk → 内部事件；TTFT 记录位置
 - [x] ModelStreamEvent 与 RunEvent 的区别
 - [x] 明确终态、seq 去重
-- [ ] 渲染节流
+- [x] 渲染节流
 - [x] SSE Gateway、创建 Run 与订阅 Run 分离
 - [x] 取消、断线续传、Event Store
-- [ ] 长文本 checkpoint
+- [x] 长文本 checkpoint
 - [x] 完整课堂演示与测试
 
 ### 1.4 Prompt Engineering

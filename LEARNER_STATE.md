@@ -25,6 +25,9 @@
 - `json_object` 只保证合法 JSON；必须把 Pydantic Schema 写进 prompt，返回后再用 `model_validate` 强制校验。
 - 上下文是总预算：系统规则 / 当前证据 / 输出空间三份分开；JSON 被截断要分类为 `LENGTH`（预算不足），不能当格式错误重试原请求。
 - 供应商差异收敛在 Adapter：共享契约用有界枚举（如 `FinishReason`），未知值用 `UNKNOWN` 兜底。
+- Event Store 负责事件重放；checkpoint 负责 Worker 恢复。客户端断线重连只需要 Event Store + `Last-Event-ID`。
+- 渲染节流只合并 UI 更新，不丢 chunk；高频 chunk 不能逐个触发重渲染。
+- 幂等键必须稳定且由 Runtime 生成；写操作结果不明时先核对，不能直接重放。
 
 ## 需要继续强化的点
 
