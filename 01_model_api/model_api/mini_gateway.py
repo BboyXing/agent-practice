@@ -62,7 +62,14 @@ class MiniGateway:
 
         result = self.gateway.generate(request)
         if not result.ok:
-            return self._error(result.error_code or "gateway_error", "gateway failed", 500)
+            code = result.error_code or "gateway_error"
+            status = {
+                "unknown_route": 400,
+                "capability_not_supported": 400,
+                "invalid_request": 400,
+                "backpressure": 429,
+            }.get(code, 500)
+            return self._error(code, "gateway failed", status)
 
         usage = None
         if result.usage is not None:

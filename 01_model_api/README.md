@@ -19,9 +19,12 @@
 ```bash
 cd 01_model_api
 ../.venv/bin/python -m pytest -q          # 离线测试（不需要 Key）
-cd .. && cp .env.example .env             # 回到仓库根，复制后填入 Key
-cd 01_model_api
-../.venv/bin/python demo.py               # 真跑 DeepSeek
+../.venv/bin/python demo_gateway.py      # 离线主流程 + 异常场景演示
+
+# 真实调用前：在仓库根创建 .env 并填入 DEEPSEEK_API_KEY
+cp ../.env.example ../.env
+../.venv/bin/python demo.py               # 真实 DeepSeek 基础调用
+../.venv/bin/python smoke_real_adapter.py # 真实 Gateway 冒烟
 ```
 
 验收：pytest 全绿；`demo.py` 非流式/流式/结构化三段都能跑通；能讲出五层心智模型、五检查点和「模型只产出候选动作」。
