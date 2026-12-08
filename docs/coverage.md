@@ -49,10 +49,10 @@
 ### 1.5 Structured Output
 
 - [x] JSON / Schema / Pydantic / 业务校验四层
-- [~] 原生 Structured Output 与 prompt/json_object 的差异
-- [ ] 三层校验的统一验收边界
-- [ ] repair loop、缓存回退、最终失败协议
-- [ ] 完整演示与测试
+- [x] 原生 Structured Output 与 prompt/json_object 的差异
+- [x] 三层校验的统一验收边界
+- [x] repair loop、缓存回退、最终失败协议
+- [x] 完整演示与测试
 
 ### 1.6 LLM Gateway
 
