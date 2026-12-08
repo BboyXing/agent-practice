@@ -1,5 +1,7 @@
 # LEARNER_STATE（学习者当前状态）
 
+最后同步：Day 4 结束（2026-12-10）。与 `PROGRESS.md`、`docs/coverage.md` 保持一致。
+
 ## 偏好与约束
 
 - 中文讲解；每天 4h+；路线 B，目标是把基础夯实，不只追速度。
@@ -14,31 +16,38 @@
 
 ## 已经能正确解释的点（换 Agent 不必重讲）
 
-- Tool Call 只是候选动作，真实执行由程序和 Runtime 负责。
-- `permission_denied` 是确定性拒绝，不能自动重试；`401 auth_error` 是配置问题，应终止并修配置。
-- 限流、网络异常、超时（模型请求）可有限重试；写工具超时可能“结果不明”，不能盲目重放。
-- Context 负责把 Tool Result 装配进下一轮消息；Loop 负责继续/停止的程序裁决。
-- 动作指纹应在执行前计算，不能等输出出来再判断；相同动作不一定是死循环，要看相关状态是否变化。
+- Tool Call 只是候选动作，真实执行由程序和 Runtime 负责；鉴权在副作用之前。
+- `permission_denied` 是确定性拒绝，不自动重试；`401 auth_error` 是配置问题；限流/网络/超时才有边界重试。
+- Context 负责组装本轮消息与工具结果；Loop 负责继续/停止的程序裁决；模型只提议。
+- 动作指纹在执行前计算；相同动作不一定是死循环，要看相关状态是否变化。
 - JSON 合法 ≠ Schema 字段正确 ≠ 取值约束正确 ≠ 业务内容正确。
-- 字段约束放 Pydantic 字段；纯跨字段规则放 `model_validator(mode="after")`；需要可信外部上下文的规则放返回后的业务校验。
-- TTFT 记在第一个非空 content 分片，HTTP 200 不代表首 token 已到。
-- `json_object` 只保证合法 JSON；必须把 Pydantic Schema 写进 prompt，返回后再用 `model_validate` 强制校验。
-- 上下文是总预算：系统规则 / 当前证据 / 输出空间三份分开；JSON 被截断要分类为 `LENGTH`（预算不足），不能当格式错误重试原请求。
-- 供应商差异收敛在 Adapter：共享契约用有界枚举（如 `FinishReason`），未知值用 `UNKNOWN` 兜底。
-- Event Store 负责事件重放；checkpoint 负责 Worker 恢复。客户端断线重连只需要 Event Store + `Last-Event-ID`。
-- 渲染节流只合并 UI 更新，不丢 chunk；高频 chunk 不能逐个触发重渲染。
+- 字段约束放 Pydantic 字段；跨字段规则放 `model_validator`；需要可信上下文的业务规则放返回后。
+- TTFT 记在第一个非空 content 分片；HTTP 200 不代表首 token 已到。
+- `json_object` 只保证合法 JSON；必须把 Pydantic Schema 写进 prompt，返回后再 `model_validate`。
+- 上下文是总预算：系统规则 / 当前证据 / 输出空间三份分开；JSON 截断归为 `LENGTH`，不能当格式错误重试。
+- 供应商差异收敛在 Adapter：共享契约用有界枚举（`FinishReason`），未知值用 `UNKNOWN` 兜底。
+- Event Store 负责事件重放；checkpoint 负责 Worker 恢复；客户端断线重连只需要 Event Store + `Last-Event-ID`。
+- 渲染节流只合并 UI 更新，不丢 chunk。
 - 幂等键必须稳定且由 Runtime 生成；写操作结果不明时先核对，不能直接重放。
-- PromptBundle 要严格校验变量、分离 system/user 角色、记录 version + hash；注入文本留在 user 角色，不能混进 system。
-- Prompt 负责告知，程序负责强制；权限、金额上限、审批和 Schema 不能靠 Prompt/Few-shot 保证。
+- PromptBundle 严格校验变量、分离 system/user、记录 version + hash；注入文本留在 user 角色。
+- Prompt 负责告知，程序负责强制；权限、金额、审批、Schema 不能靠 Prompt/Few-shot 保证。
+- repair loop 只回传可修复的结构化错误，传输/权限错误不修复；次数有上限，修不好进入稳定失败。
+- 缓存回退要校验语义一致性、身份/租户、数据版本、无副作用；结果不明不能回退。
+- Gateway 管模型调用治理，Adapter 管协议翻译，Harness 管任务状态/审批/checkpoint；Gateway 不能做成透明代理。
+- Agent 面向统一能力编程：能力字段 / 路由别名 / provider-specific API 三档；能力不支持要明确报错。
+- Gateway 重试是传输层，Agent Loop 重试是控制流决策；写工具重试看幂等和结果。
+- 日志 / 指标 / Trace 三者不同；SLI 是量出来的、SLO 是目标、SLA 是合同；QPS、p95 是 SLI。
+- 普通 / 流式 / 结构化共享主链，生成后分叉：ModelResult / 事件流+终态 / 校验后的对象。
 
 ## 需要继续强化的点
 
-- “格式 / 结构 / 取值 / 业务内容”四层术语要说得更精确。
-- “模型提议，Loop 裁决”的分工要形成条件反射。
-- `ModelResult.error_code` 容易误写为“厂商原始错误码”；需要反复确认它是内部归一化错误码（`rate_limited` / `auth_error` / `truncated_output`…），厂商原始码只留在 Trace/审计。
-- Chat Completions 与 Responses 的差异、完整 Streaming 链路、Prompt Engineering、LLM Gateway 尚未系统学习。
+- “格式 / 结构 / 取值 / 业务内容”四层术语要更精确。
+- `ModelResult.error_code` 要习惯说成内部归一化错误码，厂商原始码只留 Trace/审计。
+- 成本与并发治理未学：Cost Ledger、并发 vs QPS、backpressure。
+- 流式 / 结构化同一条主链的实现尚未落地（Day 5）。
+- 1.7 Mini LLM Gateway 项目未做；第二章及之后全部未开始。
 
 ## 当前产物
 
-- `01_model_api`：模型适配器、SSE 解析、TTFT、结构化输出、有界重试。
-- 20 个 pytest 全绿；`demo.py` 三段真跑通。
+- `01_model_api`：Adapter、SSE、TTFT、结构化输出、retry、RunEvent/EventStore/SSE Gateway、PromptBundle/Registry、repair loop、Gateway。
+- 40 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
