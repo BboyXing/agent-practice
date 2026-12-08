@@ -28,6 +28,8 @@
 - Event Store 负责事件重放；checkpoint 负责 Worker 恢复。客户端断线重连只需要 Event Store + `Last-Event-ID`。
 - 渲染节流只合并 UI 更新，不丢 chunk；高频 chunk 不能逐个触发重渲染。
 - 幂等键必须稳定且由 Runtime 生成；写操作结果不明时先核对，不能直接重放。
+- PromptBundle 要严格校验变量、分离 system/user 角色、记录 version + hash；注入文本留在 user 角色，不能混进 system。
+- Prompt 负责告知，程序负责强制；权限、金额上限、审批和 Schema 不能靠 Prompt/Few-shot 保证。
 
 ## 需要继续强化的点
 

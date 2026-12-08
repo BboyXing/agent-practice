@@ -13,7 +13,7 @@ BLOCKED: （无）
 
 ## 当前位置
 
-Day 1–2 已完成。当前进行 Day 3 · 1.4 Prompt Engineering。
+Day 1–3 已完成。当前进行 Day 4 · 1.5 Structured Output 深挖 + 1.6 LLM Gateway 核心。
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
@@ -43,10 +43,11 @@ Day 1–2 已完成。当前进行 Day 3 · 1.4 Prompt Engineering。
 
 ## Day 3 · 12/09 · 第一章 1.4 Prompt Engineering
 
-- [ ] System Prompt / 用户输入 / 程序约束的边界
-- [ ] 角色与行为约束、Few-shot、任务拆解
-- [ ] Prompt 模板化、直接/间接注入、版本管理
-- [ ] 产物：`01_model_api/prompting/` + 注入测试 + 版本回归测试
+- [x] Day 3 全部完成
+- [x] System Prompt / 用户输入 / 程序约束的边界
+- [x] 角色与行为约束、Few-shot、任务拆解
+- [x] Prompt 模板化、直接/间接注入、版本管理
+- [x] 产物：`01_model_api/prompting/` + 注入测试 + 版本回归测试
 
 ## Day 4 · 12/10 · 第一章 1.5 + 1.6 核心
 

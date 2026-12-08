@@ -39,12 +39,12 @@
 
 ### 1.4 Prompt Engineering
 
-- [ ] System Prompt / 用户输入 / 程序约束边界
-- [ ] 角色定义 vs 行为约束；输出风格
-- [ ] Few-shot 的选择与审查
-- [ ] 任务拆解与分阶段组织
-- [ ] Prompt 模板化、直接/间接注入、版本管理
-- [ ] 完整演示与测试
+- [x] System Prompt / 用户输入 / 程序约束边界
+- [x] 角色定义 vs 行为约束；输出风格
+- [x] Few-shot 的选择与审查
+- [x] 任务拆解与分阶段组织
+- [x] Prompt 模板化、直接/间接注入、版本管理
+- [x] 完整演示与测试
 
 ### 1.5 Structured Output
 
