@@ -59,9 +59,13 @@ Day 1–4 已完成。当前进行 Day 5 · 1.6 剩余 + 1.7 阶段一项目。
 
 ## Day 5 · 12/11 · 第一章 1.6 剩余 + 1.7 项目
 
-- [ ] Gateway 流式/结构化/重试/成本/可观测性
+- [x] Gateway 流式 SSE、TTFT/终态、首 token 前后 fallback 边界
+- [ ] Gateway 结构化入口 + 成本/可观测性补齐
 - [x] MiniGateway `chat_completions`（OpenAI 兼容请求/响应）+ 测试
-- [ ] MiniGateway 流式/结构化/配置化/真实 Adapter 切换
+- [x] MiniGateway 流式 `chat.completions` SSE
+- [x] YAML 路由配置加载 + `routes.example.yaml`
+- [ ] MiniGateway 结构化输出入口
+- [ ] 真实 Adapter 切换
 - [ ] 验收：2 分钟讲清主链；Fake/真实 Adapter 可切换；失败边界有测试
 
 ## Day 6 · 12/12 · 第二章 2.1 + 2.2

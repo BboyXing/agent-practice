@@ -25,3 +25,12 @@ cd 01_model_api
 ```
 
 验收：pytest 全绿；`demo.py` 非流式/流式/结构化三段都能跑通；能讲出五层心智模型、五检查点和「模型只产出候选动作」。
+
+## Gateway 与路由配置
+
+- `MiniGateway.chat_completions(payload)`：OpenAI 兼容的非流式入口。
+- `MiniGateway.chat_completions_stream(payload)`：OpenAI 兼容的 SSE 流式入口。
+- `routes.example.yaml`：路由别名、候选 provider、必需能力。
+- `build_mini_gateway("routes.yaml", providers)`：从 YAML 装配 Gateway。
+
+首 token 前允许 fallback；首 token 发出后不再静默切换供应商。

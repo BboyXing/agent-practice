@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import json
 import uuid
-from typing import Any
+from typing import Any, Iterator
 
 from .gateway import Gateway, GatewayRequest
 from .messages import Message
@@ -14,14 +15,14 @@ class MiniGateway:
     def __init__(self, gateway: Gateway) -> None:
         self.gateway = gateway
 
-    def chat_completions(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _build_request(self, payload: dict[str, Any]) -> tuple[GatewayRequest | None, dict | None]:
         route = payload.get("model")
         if not route:
-            return self._error("bad_request", "缺少 model（路由别名）", 400)
+            return None, self._error("bad_request", "缺少 model（路由别名）", 400)
 
         raw_messages = payload.get("messages")
         if not isinstance(raw_messages, list) or not raw_messages:
-            return self._error("bad_request", "messages 不能为空", 400)
+            return None, self._error("bad_request", "messages 不能为空", 400)
 
         messages = [Message(m["role"], m.get("content") or "") for m in raw_messages]
         options = ModelOptions(
@@ -31,11 +32,16 @@ class MiniGateway:
         try:
             options.validate()
         except ValueError as exc:
-            return self._error("invalid_request", str(exc), 400)
+            return None, self._error("invalid_request", str(exc), 400)
 
-        result = self.gateway.generate(
-            GatewayRequest(route=route, messages=messages, options=options)
-        )
+        return GatewayRequest(route=route, messages=messages, options=options), None
+
+    def chat_completions(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request, error = self._build_request(payload)
+        if error is not None or request is None:
+            return error or self._error("bad_request", "invalid request", 400)
+
+        result = self.gateway.generate(request)
         if not result.ok:
             return self._error(result.error_code or "gateway_error", "gateway failed", 500)
 
@@ -50,7 +56,7 @@ class MiniGateway:
         return {
             "id": result.trace_id or uuid.uuid4().hex,
             "object": "chat.completion",
-            "model": route,
+            "model": request.route,
             "choices": [
                 {
                     "index": 0,
@@ -60,6 +66,67 @@ class MiniGateway:
             ],
             "usage": usage,
         }
+
+    def chat_completions_stream(self, payload: dict[str, Any]) -> Iterator[str]:
+        request, error = self._build_request(payload)
+        if error is not None or request is None:
+            yield self._sse(error or self._error("bad_request", "invalid request", 400))
+            yield "data: [DONE]\n\n"
+            return
+
+        completion_id = uuid.uuid4().hex
+        yield self._sse(
+            {
+                "id": completion_id,
+                "object": "chat.completion.chunk",
+                "model": request.route,
+                "choices": [
+                    {"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}
+                ],
+            }
+        )
+
+        for event in self.gateway.stream(request):
+            if event.kind == "chunk":
+                yield self._sse(
+                    {
+                        "id": completion_id,
+                        "object": "chat.completion.chunk",
+                        "model": request.route,
+                        "choices": [
+                            {
+                                "index": 0,
+                                "delta": {"content": event.text},
+                                "finish_reason": None,
+                            }
+                        ],
+                    }
+                )
+                continue
+
+            if event.error_code is not None:
+                yield self._sse(
+                    {"error": {"type": event.error_code, "message": "stream failed"}}
+                )
+            finish_reason = (
+                event.finish_reason.value
+                if event.finish_reason
+                else ("error" if event.error_code else "stop")
+            )
+            yield self._sse(
+                {
+                    "id": completion_id,
+                    "object": "chat.completion.chunk",
+                    "model": request.route,
+                    "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
+                }
+            )
+            yield "data: [DONE]\n\n"
+            return
+
+    @staticmethod
+    def _sse(payload: dict[str, Any]) -> str:
+        return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
     @staticmethod
     def _error(error_type: str, message: str, status: int) -> dict[str, Any]:

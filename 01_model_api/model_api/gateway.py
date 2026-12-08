@@ -3,12 +3,13 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Iterator
 
 from .messages import Message
 from .options import ModelOptions
 from .provider import ModelProvider
 from .result import ModelResult, TokenUsage
+from .streams import ModelStreamEvent
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,7 @@ class GatewayTraceEvent:
     error_code: str | None
     usage: TokenUsage | None
     total_ms: float
+    ttft_ms: float | None = None
 
 
 class Gateway:
@@ -102,6 +104,109 @@ class Gateway:
         return last_result if last_result is not None else ModelResult(
             ok=False, error_code="no_candidate", retryable=False
         )
+
+    def stream(self, request: GatewayRequest) -> Iterator[ModelStreamEvent]:
+        """流式调用：首 token 前可 fallback，首 token 后只允许终态结束。"""
+        route = self.routes.get(request.route)
+        if route is None:
+            yield ModelStreamEvent(kind="done", error_code="unknown_route")
+            return
+
+        trace_id = request.trace_id or uuid.uuid4().hex
+        attempted = 0
+        last_error: str | None = None
+
+        for name in route.candidates:
+            spec = self.providers.get(name)
+            if spec is None:
+                continue
+            if not self._capable(spec, frozenset({"supports_streaming"})):
+                continue
+            if not self._capable(spec, route.required_capabilities):
+                continue
+            stream_method = getattr(spec.provider, "stream", None)
+            if stream_method is None:
+                continue
+
+            attempted += 1
+            started = time.monotonic()
+            emitted = False
+            try:
+                for event in stream_method(request.messages, request.options):
+                    if event.kind == "chunk":
+                        emitted = True
+                        yield event
+                    elif event.kind == "done":
+                        elapsed_ms = event.total_ms or (time.monotonic() - started) * 1000
+                        self.trace.append(
+                            GatewayTraceEvent(
+                                trace_id=trace_id,
+                                provider=spec.name,
+                                model=spec.model,
+                                attempt=attempted,
+                                status="ok" if event.error_code is None else "failed",
+                                error_code=event.error_code,
+                                usage=event.usage,
+                                total_ms=elapsed_ms,
+                                ttft_ms=event.ttft_ms,
+                            )
+                        )
+                        if event.error_code is not None and not emitted:
+                            last_error = event.error_code
+                            break
+                        yield event
+                        return
+            except Exception:
+                if emitted:
+                    self.trace.append(
+                        GatewayTraceEvent(
+                            trace_id=trace_id,
+                            provider=spec.name,
+                            model=spec.model,
+                            attempt=attempted,
+                            status="failed",
+                            error_code="stream_failed",
+                            usage=None,
+                            total_ms=(time.monotonic() - started) * 1000,
+                        )
+                    )
+                    yield ModelStreamEvent(kind="done", error_code="stream_failed")
+                    return
+                self.trace.append(
+                    GatewayTraceEvent(
+                        trace_id=trace_id,
+                        provider=spec.name,
+                        model=spec.model,
+                        attempt=attempted,
+                        status="failed",
+                        error_code="stream_failed",
+                        usage=None,
+                        total_ms=(time.monotonic() - started) * 1000,
+                    )
+                )
+                continue
+
+            # 流没有显式终态
+            if emitted:
+                self.trace.append(
+                    GatewayTraceEvent(
+                        trace_id=trace_id,
+                        provider=spec.name,
+                        model=spec.model,
+                        attempt=attempted,
+                        status="failed",
+                        error_code="stream_incomplete",
+                        usage=None,
+                        total_ms=(time.monotonic() - started) * 1000,
+                    )
+                )
+                yield ModelStreamEvent(kind="done", error_code="stream_incomplete")
+                return
+
+        if attempted == 0:
+            yield ModelStreamEvent(kind="done", error_code="capability_not_supported")
+        else:
+            yield ModelStreamEvent(kind="done", error_code=last_error or "stream_failed")
 
     @staticmethod
     def _capable(spec: ProviderSpec, required: frozenset[str]) -> bool:

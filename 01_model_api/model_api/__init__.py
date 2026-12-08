@@ -4,7 +4,8 @@ from .result import FinishReason, ModelResult
 from .result import TokenUsage
 from .provider import ModelProvider
 from .sse import parse_sse
-from .deepseek import DeepSeekClient, ModelStreamEvent, StructuredOutputError
+from .deepseek import DeepSeekClient, StructuredOutputError
+from .streams import ModelStreamEvent
 from .retry import call_with_policy, RETRYABLE
 from .repair import RepairResult, repair_structured
 from .run_events import RunEvent, RunEventType
@@ -19,6 +20,7 @@ from .gateway import (
     Route,
 )
 from .mini_gateway import MiniGateway
+from .config import build_mini_gateway, load_routes
 
 __all__ = [
     "Message",
@@ -47,4 +49,6 @@ __all__ = [
     "ProviderSpec",
     "Route",
     "MiniGateway",
+    "build_mini_gateway",
+    "load_routes",
 ]

@@ -1,0 +1,13 @@
+routes:
+  default:
+    candidates: [deepseek, openai]
+    required_capabilities: []
+  fast-chat:
+    candidates: [deepseek]
+    required_capabilities: []
+  tools:
+    candidates: [openai]
+    required_capabilities: [supports_tools]
+  structured:
+    candidates: [deepseek, openai]
+    required_capabilities: [supports_json_schema]

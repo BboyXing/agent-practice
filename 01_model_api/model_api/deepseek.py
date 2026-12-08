@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass
 from typing import Any, Iterator, Sequence
 
 import httpx
@@ -12,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from .messages import Message
 from .options import ModelOptions
 from .result import FinishReason, ModelResult, TokenUsage
+from .streams import ModelStreamEvent
 
 
 _FINISH_REASON_MAP = {
@@ -27,17 +27,6 @@ from .sse import parse_sse
 
 class StructuredOutputError(Exception):
     pass
-
-
-@dataclass
-class ModelStreamEvent:
-    kind: str  # "chunk" | "done"
-    text: str = ""
-    finish_reason: FinishReason | None = None
-    usage: TokenUsage | None = None
-    ttft_ms: float | None = None
-    total_ms: float | None = None
-    error_code: str | None = None
 
 
 class DeepSeekClient:
