@@ -6,6 +6,9 @@ from .provider import ModelProvider
 from .sse import parse_sse
 from .deepseek import DeepSeekClient, ModelStreamEvent, StructuredOutputError
 from .retry import call_with_policy, RETRYABLE
+from .run_events import RunEvent, RunEventType
+from .event_store import EventStore
+from .sse_gateway import encode_sse, replay_sse
 
 __all__ = [
     "Message",
@@ -20,4 +23,9 @@ __all__ = [
     "StructuredOutputError",
     "call_with_policy",
     "RETRYABLE",
+    "RunEvent",
+    "RunEventType",
+    "EventStore",
+    "encode_sse",
+    "replay_sse",
 ]

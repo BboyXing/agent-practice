@@ -32,11 +32,13 @@ Day 1 已完成。当前进行 Day 2 · 1.3 Streaming。
 
 ## Day 2 · 12/08 · 第一章 1.3 Streaming
 
-- [ ] 为什么流 / Agent 为什么更需要流 / 流不能解决什么
-- [ ] Provider chunk → ModelStreamEvent → RunEvent 的分层
-- [ ] 明确终态、seq 去重、SSE frame 编码
-- [ ] 创建 Run 与订阅 Run 分离、取消、失败恢复、Event Store
-- [ ] 产物：`01_model_api/run_events.py` + `event_store.py` + `sse_gateway.py` + tests
+- [x] 为什么流 / Agent 为什么更需要流 / 流不能解决什么
+- [x] Provider chunk → ModelStreamEvent → RunEvent 的分层
+- [x] 明确终态、seq 去重、SSE frame 编码
+- [x] 创建 Run 与订阅 Run 分离、取消、失败恢复、Event Store
+- [x] 产物：`01_model_api/run_events.py` + `event_store.py` + `sse_gateway.py` + tests
+- [ ] 渲染节流：高频 chunk 如何合并成稳定 UI 更新
+- [ ] 长文本 checkpoint：为什么 Streaming 不能替代可恢复状态
 
 ## Day 3 · 12/09 · 第一章 1.4 Prompt Engineering
 
