@@ -30,3 +30,4 @@ These rules apply to every agent that teaches or continues this learning repo.
 - Tool Call is a candidate action: a short Mermaid diagram plus the real `ToolCall`/`Runtime` code.
 - Chat Completions vs Responses plus Adapter: the HTML page `lessons/01_model_adapter.html`.
 - Permission denial and retry policy: a small table plus the relevant pytest that asserts zero handler calls.
+- Streaming / SSE 事件与断线续传约定：以 `docs/streaming_conventions.md` 为准。
