@@ -4,9 +4,12 @@ import json
 import uuid
 from typing import Any, Iterator
 
+from pydantic import BaseModel
+
 from .gateway import Gateway, GatewayRequest
 from .messages import Message
 from .options import ModelOptions
+from .repair import repair_structured
 
 
 class MiniGateway:
@@ -123,6 +126,73 @@ class MiniGateway:
             )
             yield "data: [DONE]\n\n"
             return
+
+    def chat_completions_structured(
+        self,
+        payload: dict[str, Any],
+        schema: type[BaseModel],
+        max_repair_attempts: int = 2,
+    ) -> dict[str, Any]:
+        request, error = self._build_request(payload)
+        if error is not None or request is None:
+            return error or self._error("bad_request", "invalid request", 400)
+
+        schema_text = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        request.messages = [
+            Message(
+                "system",
+                "只输出一个 JSON 对象，不要输出 Markdown。必须严格符合以下 JSON Schema：\n"
+                + schema_text,
+            ),
+            *request.messages,
+        ]
+        request.required_capabilities = frozenset({"supports_json_schema"})
+
+        def generate(messages, options):
+            return self.gateway.generate(
+                GatewayRequest(
+                    route=request.route,
+                    messages=list(messages),
+                    options=options,
+                    tenant_id=request.tenant_id,
+                    trace_id=request.trace_id,
+                    required_capabilities=request.required_capabilities,
+                )
+            )
+
+        repaired = repair_structured(
+            generate,
+            schema,
+            request.messages,
+            request.options,
+            max_repair_attempts=max_repair_attempts,
+        )
+        if not repaired.ok or repaired.value is None:
+            first_error = repaired.last_errors[0] if repaired.last_errors else ""
+            code = (
+                first_error.removeprefix("model_error: ")
+                if first_error.startswith("model_error: ")
+                else "invalid_output"
+            )
+            status = 400 if code in {"capability_not_supported", "unknown_route"} else 500
+            return self._error(code, "structured output failed", status)
+
+        return {
+            "id": uuid.uuid4().hex,
+            "object": "chat.completion",
+            "model": request.route,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": repaired.value.model_dump_json(),
+                    },
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": None,
+        }
 
     @staticmethod
     def _sse(payload: dict[str, Any]) -> str:

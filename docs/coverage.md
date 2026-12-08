@@ -58,14 +58,14 @@
 
 - [x] 统一请求/结果/Adapter 协议
 - [x] Prompt 装配、路由、能力注册、fallback
-- [~] 普通/流式同一条主链已实现；结构化入口待补（Day 5）
+- [x] 普通/流式/结构化同一条主链
 - [x] 错误归一化、有界重试、Trace
 - [ ] 成本与并发治理（Day 5）
 - [x] 与 Agent Harness 的边界
 
 ### 1.7 阶段一项目
 
-- [~] OpenAI Compatible API 与内部领域模型（chat + SSE 已完成，结构化待补）
+- [x] OpenAI Compatible API 与内部领域模型（chat + SSE + structured）
 - [~] Router / Adapter / Prompt Bundle / Evidence / Failure（路由与配置已落地）
 - [~] Mini LLM Gateway 七轮扩展（第一轮进行中）
 - [~] 测试策略与掌握验收（50 tests，真实 Adapter 切换待补）

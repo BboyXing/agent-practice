@@ -41,6 +41,7 @@ class GatewayRequest:
     options: ModelOptions = field(default_factory=ModelOptions)
     tenant_id: str = "default"
     trace_id: str | None = None
+    required_capabilities: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -77,7 +78,8 @@ class Gateway:
             spec = self.providers.get(name)
             if spec is None:
                 continue
-            if not self._capable(spec, route.required_capabilities):
+            required = route.required_capabilities | request.required_capabilities
+            if not self._capable(spec, required):
                 continue
             attempted += 1
             started = time.monotonic()
@@ -120,9 +122,12 @@ class Gateway:
             spec = self.providers.get(name)
             if spec is None:
                 continue
-            if not self._capable(spec, frozenset({"supports_streaming"})):
-                continue
-            if not self._capable(spec, route.required_capabilities):
+            required = (
+                route.required_capabilities
+                | request.required_capabilities
+                | frozenset({"supports_streaming"})
+            )
+            if not self._capable(spec, required):
                 continue
             stream_method = getattr(spec.provider, "stream", None)
             if stream_method is None:

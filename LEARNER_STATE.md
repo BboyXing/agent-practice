@@ -44,11 +44,11 @@
 - “格式 / 结构 / 取值 / 业务内容”四层术语要更精确。
 - `ModelResult.error_code` 要习惯说成内部归一化错误码，厂商原始码只留 Trace/审计。
 - 成本与并发治理未学：Cost Ledger、并发 vs QPS、backpressure。
-- 流式主链已落地；结构化同主连接口待补。
+- 流式与结构化主链均已落地，统一走 Gateway 的能力检查与 repair。
 - 1.7 Mini LLM Gateway 项目未做；第二章及之后全部未开始。
 
 ## 当前产物
 
 - `01_model_api`：Adapter、SSE、TTFT、结构化输出、retry、RunEvent/EventStore/SSE Gateway、PromptBundle/Registry、repair loop、Gateway。
-- 50 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
+- 54 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
 - MiniGateway 已支持 OpenAI 兼容 `chat.completions`、SSE 流式、YAML 路由配置。
