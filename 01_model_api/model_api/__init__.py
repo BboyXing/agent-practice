@@ -5,9 +5,10 @@ from .result import TokenUsage
 from .provider import ModelProvider
 from .sse import parse_sse
 from .deepseek import DeepSeekClient, StructuredOutputError
+from .openai_responses import OpenAIResponsesClient
 from .streams import ModelStreamEvent
 from .retry import call_with_policy, RETRYABLE
-from .repair import RepairResult, repair_structured
+from .repair import RepairJsonResult, RepairResult, repair_json, repair_structured
 from .run_events import RunEvent, RunEventType
 from .event_store import EventStore
 from .sse_gateway import encode_sse, replay_sse
@@ -20,9 +21,10 @@ from .gateway import (
     Route,
 )
 from .mini_gateway import MiniGateway
-from .config import build_mini_gateway, load_routes
+from .config import build_mini_gateway, load_provider_settings, load_routes
 from .observability import CostEntry, CostLedger, Metrics, ModelPrice
 from .backpressure import BackpressureError, ConcurrencyGate
+from .ratelimit import PerModelRateLimiter, RateDecision, RateLimitConfig
 
 __all__ = [
     "Message",
@@ -33,12 +35,15 @@ __all__ = [
     "ModelProvider",
     "parse_sse",
     "DeepSeekClient",
+    "OpenAIResponsesClient",
     "ModelStreamEvent",
     "StructuredOutputError",
     "call_with_policy",
     "RETRYABLE",
     "RepairResult",
     "repair_structured",
+    "RepairJsonResult",
+    "repair_json",
     "RunEvent",
     "RunEventType",
     "EventStore",
@@ -53,10 +58,14 @@ __all__ = [
     "MiniGateway",
     "build_mini_gateway",
     "load_routes",
+    "load_provider_settings",
     "CostEntry",
     "CostLedger",
     "Metrics",
     "ModelPrice",
     "BackpressureError",
     "ConcurrencyGate",
+    "PerModelRateLimiter",
+    "RateDecision",
+    "RateLimitConfig",
 ]

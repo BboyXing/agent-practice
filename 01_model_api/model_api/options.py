@@ -8,6 +8,7 @@ class ModelOptions:
     temperature: float = 0.1
     top_p: float | None = None
     max_tokens: int = 400
+    response_format: dict | None = None
 
     def validate(self) -> None:
         if not 0 <= self.temperature <= 2:

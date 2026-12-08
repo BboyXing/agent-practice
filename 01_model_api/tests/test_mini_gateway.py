@@ -86,7 +86,7 @@ def streaming_gateway(providers, candidates=None):
         for name, provider in providers.items()
     }
     route = Route("a", tuple(candidates or providers))
-    return Gateway({"a": route}, specs)
+    return Gateway({"a": route}, specs, sleep_fn=lambda _: None)
 
 
 def payload():
@@ -122,7 +122,7 @@ def test_stream_falls_back_before_first_token():
     mini = MiniGateway(streaming_gateway({"a": first, "b": second}))
     joined = "".join(mini.chat_completions_stream(payload()))
     assert '"content": "B"' in joined
-    assert first.calls == 1 and second.calls == 1
+    assert first.calls == 4 and second.calls == 1
 
 
 def test_stream_does_not_fallback_after_first_token():

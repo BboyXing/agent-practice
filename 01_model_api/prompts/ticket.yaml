@@ -1,0 +1,20 @@
+prompts:
+  ticket_router:
+    versions:
+      "1.0.0":
+        status: deprecated
+        change_note: 初版分流规则
+        system: |
+          你是工单分流助手。
+          只输出 JSON，字段为 queue、priority、reason。
+        user: "{user_input}"
+        variables: [user_input]
+      "2.0.0":
+        status: active
+        change_note: 增加 high 优先级证据要求
+        system: |
+          你是工单分流助手。
+          只输出 JSON，字段为 queue、priority、reason。
+          priority=high 时，reason 必须说明核心功能不可用的证据。
+        user: "{user_input}"
+        variables: [user_input]

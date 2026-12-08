@@ -43,3 +43,51 @@ cp ../.env.example ../.env
 - `smoke_real_adapter.py`：用真实 DeepSeek 跑非流式 / SSE / 结构化 smoke。
 - `observability.py`：`CostLedger` 记录 token 成本；`Metrics` 记录成功率与 p95。
 - 运行：`../.venv/bin/python smoke_real_adapter.py`（需要 `.env`）。
+
+## HTTP 启动与 curl 示例
+
+```bash
+cd /Users/jianxing/Desktop/BboyXing/agent-practice/01_model_api
+../.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+普通调用：
+
+```bash
+curl -s http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"deepseek","messages":[{"role":"user","content":"用一句话解释 Tool Call"}],"max_tokens":80}'
+```
+
+流式：
+
+```bash
+curl -N http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"deepseek","messages":[{"role":"user","content":"你好"}],"stream":true}'
+```
+
+结构化：
+
+```bash
+curl -s http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"deepseek","messages":[{"role":"user","content":"给出回答"}],"response_format":{"type":"json_schema","json_schema":{"name":"Answer","schema":{"type":"object","properties":{"answer":{"type":"string"}},"required":["answer"]}}}}'
+```
+
+模板版本（v1 → v2 → 再次 v1）：
+
+```bash
+for v in 1.0.0 2.0.0 1.0.0; do
+  curl -s http://127.0.0.1:8000/v1/chat/completions \
+    -H 'Content-Type: application/json' \
+    -d "{\"model\":\"prompt\",\"prompt_id\":\"ticket_router\",\"prompt_version\":\"$v\",\"variables\":{\"user_input\":\"客户无法登录\"}}"
+  echo
+done
+```
+
+验收脚本：
+
+```bash
+../.venv/bin/python verify_assignment.py
+```

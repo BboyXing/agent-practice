@@ -75,6 +75,11 @@ class DeepSeekClient:
             body["top_p"] = options.top_p
         if response_format is not None:
             body["response_format"] = response_format
+        elif options.response_format is not None:
+            if options.response_format.get("type") == "json_schema":
+                body["response_format"] = {"type": "json_object"}
+            else:
+                body["response_format"] = options.response_format
         return body
 
     def _headers(self) -> dict[str, str]:
@@ -115,10 +120,17 @@ class DeepSeekClient:
     def _token_usage(self, data: dict | None) -> TokenUsage | None:
         if not data:
             return None
+        prompt_details = data.get("prompt_tokens_details") or {}
+        completion_details = data.get("completion_tokens_details") or {}
         return TokenUsage(
             prompt_tokens=data.get("prompt_tokens", 0),
             completion_tokens=data.get("completion_tokens", 0),
             total_tokens=data.get("total_tokens", 0),
+            cached_tokens=data.get(
+                "prompt_cache_hit_tokens",
+                prompt_details.get("cached_tokens", 0),
+            ),
+            reasoning_tokens=completion_details.get("reasoning_tokens", 0),
         )
 
     def _error_result(self, status: int) -> ModelResult:

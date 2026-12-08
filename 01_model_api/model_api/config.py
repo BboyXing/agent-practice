@@ -41,3 +41,11 @@ def build_mini_gateway(
     if missing:
         raise ValueError(f"未注册的 provider: {sorted(missing)}")
     return MiniGateway(Gateway(routes, providers))
+
+
+def load_provider_settings(path: str | Path) -> dict:
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    providers = data.get("providers", {}) if isinstance(data, dict) else {}
+    if not isinstance(providers, dict):
+        raise ValueError("providers 必须是映射")
+    return providers

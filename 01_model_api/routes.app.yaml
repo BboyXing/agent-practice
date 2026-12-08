@@ -1,0 +1,23 @@
+routes:
+  default:
+    candidates: [deepseek, openai]
+    required_capabilities: []
+  deepseek:
+    candidates: [deepseek]
+    required_capabilities: []
+  openai:
+    candidates: [openai]
+    required_capabilities: [supports_json_schema]
+  prompt:
+    candidates: [deepseek, openai]
+    required_capabilities: []
+
+providers:
+  deepseek:
+    model: deepseek-chat
+    rpm: 60
+    burst: 5
+  openai:
+    model: gpt-5
+    rpm: 60
+    burst: 5

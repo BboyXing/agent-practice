@@ -10,7 +10,7 @@ from .gateway import Gateway, GatewayRequest
 from .messages import Message
 from .options import ModelOptions
 from prompting import PromptRegistry, PromptRenderError
-from .repair import repair_structured
+from .repair import repair_json, repair_structured
 
 
 class MiniGateway:
@@ -47,6 +47,7 @@ class MiniGateway:
         options = ModelOptions(
             temperature=payload.get("temperature", 0.1),
             max_tokens=payload.get("max_tokens", 400),
+            response_format=payload.get("response_format"),
         )
         try:
             options.validate()
@@ -60,6 +61,9 @@ class MiniGateway:
         if error is not None or request is None:
             return error or self._error("bad_request", "invalid request", 400)
 
+        if request.options.response_format is not None:
+            return self._chat_with_response_format(request)
+
         result = self.gateway.generate(request)
         if not result.ok:
             code = result.error_code or "gateway_error"
@@ -68,35 +72,33 @@ class MiniGateway:
                 "capability_not_supported": 400,
                 "invalid_request": 400,
                 "backpressure": 429,
+                "rate_limited": 429,
             }.get(code, 500)
-            return self._error(code, "gateway failed", status)
+            return self._error(
+                code,
+                "gateway failed",
+                status,
+                usage=result.usage,
+                retry_after=result.retry_after_seconds,
+            )
 
-        usage = None
-        if result.usage is not None:
-            usage = {
-                "prompt_tokens": result.usage.prompt_tokens,
-                "completion_tokens": result.usage.completion_tokens,
-                "total_tokens": result.usage.total_tokens,
-            }
-        finish_reason = result.finish_reason.value if result.finish_reason else "stop"
-        return {
-            "id": result.trace_id or uuid.uuid4().hex,
-            "object": "chat.completion",
-            "model": request.route,
-            "choices": [
-                {
-                    "index": 0,
-                    "message": {"role": "assistant", "content": result.text},
-                    "finish_reason": finish_reason,
-                }
-            ],
-            "usage": usage,
-        }
+        return self._completion_response(result.text or "", request.route, result.usage)
 
     def chat_completions_stream(self, payload: dict[str, Any]) -> Iterator[str]:
         request, error = self._build_request(payload)
         if error is not None or request is None:
             yield self._sse(error or self._error("bad_request", "invalid request", 400))
+            yield "data: [DONE]\n\n"
+            return
+
+        if request.options.response_format is not None:
+            yield self._sse(
+                self._error(
+                    "invalid_request",
+                    "stream=true 不支持 response_format",
+                    400,
+                )
+            )
             yield "data: [DONE]\n\n"
             return
 
@@ -198,7 +200,12 @@ class MiniGateway:
                 else "invalid_output"
             )
             status = 400 if code in {"capability_not_supported", "unknown_route"} else 500
-            return self._error(code, "structured output failed", status)
+            return self._error(
+                code,
+                "structured output failed",
+                status,
+                usage=repaired.usage,
+            )
 
         return {
             "id": uuid.uuid4().hex,
@@ -214,7 +221,116 @@ class MiniGateway:
                     "finish_reason": "stop",
                 }
             ],
-            "usage": None,
+            "usage": self._usage_dict(repaired.usage),
+        }
+
+    def _chat_with_response_format(self, request: GatewayRequest) -> dict[str, Any]:
+        response_format = request.options.response_format or {}
+        kind = response_format.get("type")
+        if kind == "json_object":
+            result = self.gateway.generate(request)
+            if not result.ok:
+                return self._error(
+                    result.error_code or "gateway_error",
+                    "gateway failed",
+                    429 if result.error_code == "rate_limited" else 500,
+                    usage=result.usage,
+                    retry_after=result.retry_after_seconds,
+                )
+            text = (result.text or "").strip()
+            try:
+                data = json.loads(text)
+                if not isinstance(data, dict):
+                    raise ValueError("JSON 顶层必须是对象")
+            except (json.JSONDecodeError, ValueError) as exc:
+                return self._error(
+                    "invalid_output",
+                    f"json_object 校验失败: {exc}",
+                    422,
+                    usage=result.usage,
+                )
+            return self._completion_response(text, request.route, result.usage)
+
+        if kind == "json_schema":
+            js = response_format.get("json_schema") or {}
+            schema = js.get("schema")
+            if not isinstance(schema, dict):
+                return self._error("invalid_request", "缺少 json_schema.schema", 400)
+            schema_text = json.dumps(schema, ensure_ascii=False)
+            request.messages = [
+                Message(
+                    "system",
+                    "只输出一个 JSON 对象，不要输出 Markdown。必须严格符合以下 JSON Schema：\n"
+                    + schema_text,
+                ),
+                *request.messages,
+            ]
+            request.required_capabilities = frozenset({"supports_json_schema"})
+
+            def generate(messages, options):
+                return self.gateway.generate(
+                    GatewayRequest(
+                        route=request.route,
+                        messages=list(messages),
+                        options=options,
+                        tenant_id=request.tenant_id,
+                        trace_id=request.trace_id,
+                        required_capabilities=request.required_capabilities,
+                    )
+                )
+
+            repaired = repair_json(
+                generate,
+                schema,
+                request.messages,
+                request.options,
+            )
+            if not repaired.ok or repaired.value is None:
+                first_error = repaired.last_errors[0] if repaired.last_errors else ""
+                code = (
+                    first_error.removeprefix("model_error: ")
+                    if first_error.startswith("model_error: ")
+                    else "invalid_output"
+                )
+                return self._error(
+                    code,
+                    "json_schema output failed",
+                    400 if code == "capability_not_supported" else 422,
+                    usage=repaired.usage,
+                )
+            return self._completion_response(
+                json.dumps(repaired.value, ensure_ascii=False),
+                request.route,
+                repaired.usage,
+            )
+
+        return self._error("invalid_request", "不支持的 response_format", 400)
+
+    def _completion_response(self, content: str, route: str, usage):
+        return {
+            "id": uuid.uuid4().hex,
+            "object": "chat.completion",
+            "model": route,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": content},
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": self._usage_dict(usage),
+        }
+
+    @staticmethod
+    def _usage_dict(usage) -> dict[str, Any] | None:
+        if usage is None:
+            return None
+        return {
+            "prompt_tokens": usage.prompt_tokens,
+            "completion_tokens": usage.completion_tokens,
+            "total_tokens": usage.total_tokens,
+            "cached_tokens": usage.cached_tokens,
+            "reasoning_tokens": usage.reasoning_tokens,
         }
 
     @staticmethod
@@ -222,5 +338,18 @@ class MiniGateway:
         return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
     @staticmethod
-    def _error(error_type: str, message: str, status: int) -> dict[str, Any]:
-        return {"error": {"type": error_type, "message": message, "status": status}}
+    def _error(
+        error_type: str,
+        message: str,
+        status: int,
+        *,
+        usage=None,
+        retry_after: float | None = None,
+    ) -> dict[str, Any]:
+        error = {"type": error_type, "message": message, "status": status}
+        if retry_after is not None:
+            error["retry_after_seconds"] = retry_after
+        payload: dict[str, Any] = {"error": error}
+        if usage is not None:
+            payload["usage"] = MiniGateway._usage_dict(usage)
+        return payload

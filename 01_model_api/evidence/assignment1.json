@@ -1,0 +1,157 @@
+{
+  "generated_at": "2026-12-08T23:57:29.899710+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "live": {
+    "health": {
+      "status_code": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    "deepseek_non_stream": {
+      "status_code": 200,
+      "body": {
+        "id": "ffe72a97d52646898b706727a5908114",
+        "object": "chat.completion",
+        "model": "deepseek",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Tool Call 就是让大模型在对话中主动调用外部工具（如搜索、计算、API）来获取信息或执行操作，而不是仅凭自身参数生成回答。"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 37,
+          "total_tokens": 47,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    "deepseek_stream": {
+      "status_code": 200,
+      "text": "Tool Call 就是让大模型在对话中主动调用外部工具（如搜索、计算、API）来获取信息或执行操作，而不是仅凭自身参数生成回答。",
+      "terminal_done": true
+    },
+    "deepseek_structured": {
+      "status_code": 200,
+      "body": {
+        "id": "3641e163c2014230837dde1e00e5dccf",
+        "object": "chat.completion",
+        "model": "deepseek",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\": \"Tool Call 是指大语言模型在生成回复时主动调用外部工具（如搜索、计算、API）来获取信息或执行操作，而不是仅凭自身参数作答。\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 89,
+          "completion_tokens": 41,
+          "total_tokens": 130,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    "prompt_versions": [
+      {
+        "version": "1.0.0",
+        "status_code": 200,
+        "body": {
+          "id": "2496af9c59b049fcbdb4d603112b3067",
+          "object": "chat.completion",
+          "model": "prompt",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"queue\":\"账号与登录\",\"priority\":\"高\",\"reason\":\"客户无法登录，影响核心使用，需要优先排查账号、密码或认证问题。\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 26,
+            "completion_tokens": 32,
+            "total_tokens": 58,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "version": "2.0.0",
+        "status_code": 200,
+        "body": {
+          "id": "caf505c4e91a4fba8b9280ac2a2ef27f",
+          "object": "chat.completion",
+          "model": "prompt",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"queue\":\"账号与登录\",\"priority\":\"high\",\"reason\":\"客户无法登录，核心功能不可用，需优先排查账号状态、认证服务或密码重置流程。\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 42,
+            "completion_tokens": 36,
+            "total_tokens": 78,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "version": "1.0.0",
+        "status_code": 200,
+        "body": {
+          "id": "8c7ab506eda64c489f42034d16b10a77",
+          "object": "chat.completion",
+          "model": "prompt",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"queue\":\"账号与登录\",\"priority\":\"高\",\"reason\":\"客户无法登录，影响核心使用，需要优先排查账号、认证或系统登录问题。\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 26,
+            "completion_tokens": 33,
+            "total_tokens": 59,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        }
+      }
+    ],
+    "openai_non_stream": {
+      "blocked": "缺少 OPENAI_API_KEY 或 OPENAI_MODEL"
+    }
+  },
+  "controlled": {
+    "retry_rate_limit_response_format": {
+      "exit_code": 0,
+      "stdout": "........                                                                 [100%]\n8 passed in 3.28s\n",
+      "stderr": ""
+    }
+  }
+}

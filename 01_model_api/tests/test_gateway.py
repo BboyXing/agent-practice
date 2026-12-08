@@ -1,9 +1,11 @@
 from model_api import (
+    FinishReason,
     Gateway,
     GatewayRequest,
     Message,
     ModelOptions,
     ModelResult,
+    ModelStreamEvent,
     ProviderCapabilities,
     ProviderSpec,
     Route,
@@ -78,8 +80,14 @@ def test_fallback_to_next_candidate_and_trace():
     )
     result = gateway.generate(GatewayRequest(route="default", messages=[Message("user", "hi")]))
     assert result.ok and result.text == "openai"
-    assert deepseek.calls == 2 and openai.calls == 1
-    assert [event.provider for event in gateway.trace] == ["deepseek", "deepseek", "openai"]
+    assert deepseek.calls == 4 and openai.calls == 1
+    assert [event.provider for event in gateway.trace] == [
+        "deepseek",
+        "deepseek",
+        "deepseek",
+        "deepseek",
+        "openai",
+    ]
     assert gateway.trace[0].error_code == "rate_limited"
 
 
@@ -98,6 +106,20 @@ def test_retry_succeeds_on_same_candidate_before_fallback():
     assert len(gateway.trace) == 2
 
 
+def test_two_503_then_success():
+    provider = FakeProvider(
+        [
+            ModelResult(ok=False, error_code="overloaded", retryable=True),
+            ModelResult(ok=False, error_code="overloaded", retryable=True),
+            ok("recovered"),
+        ]
+    )
+    spec = ProviderSpec("deepseek", "deepseek-chat", provider, ProviderCapabilities())
+    gateway = Gateway({"default": Route("default", ("deepseek",))}, {"deepseek": spec}, sleep_fn=lambda _: None)
+    result = gateway.generate(GatewayRequest(route="default", messages=[Message("user", "hi")]))
+    assert result.ok and provider.calls == 3
+
+
 def test_non_retryable_error_does_not_retry():
     provider = FakeProvider([ModelResult(ok=False, error_code="auth_error", retryable=False)])
     spec = ProviderSpec("deepseek", "deepseek-chat", provider, ProviderCapabilities())
@@ -105,6 +127,39 @@ def test_non_retryable_error_does_not_retry():
     result = gateway.generate(GatewayRequest(route="default", messages=[Message("user", "hi")]))
     assert not result.ok and result.error_code == "auth_error"
     assert provider.calls == 1
+
+
+class FlakyStreamProvider:
+    def __init__(self):
+        self.calls = 0
+
+    def stream(self, messages, options):
+        self.calls += 1
+        if self.calls <= 2:
+            yield ModelStreamEvent(kind="done", error_code="overloaded")
+            return
+        yield ModelStreamEvent(kind="chunk", text="ok")
+        yield ModelStreamEvent(kind="done", finish_reason=FinishReason.STOP)
+
+
+def test_stream_retries_same_upstream_before_first_token():
+    provider = FlakyStreamProvider()
+    spec = ProviderSpec(
+        "deepseek",
+        "deepseek-chat",
+        provider,
+        ProviderCapabilities(supports_streaming=True),
+    )
+    gateway = Gateway(
+        {"default": Route("default", ("deepseek",))},
+        {"deepseek": spec},
+        sleep_fn=lambda _: None,
+    )
+    events = list(gateway.stream(GatewayRequest(route="default", messages=[Message("user", "hi")])))
+    assert provider.calls == 3
+    assert events[0].text == "ok"
+    assert events[-1].finish_reason == FinishReason.STOP
+    assert [event.attempt for event in gateway.trace] == [1, 2, 3]
 
 
 def test_no_capable_provider_returns_error():

@@ -14,6 +14,7 @@ from .retry import RETRYABLE
 from .result import ModelResult, TokenUsage
 from .streams import ModelStreamEvent
 from .backpressure import BackpressureError, ConcurrencyGate
+from .ratelimit import PerModelRateLimiter, RateLimitConfig
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class ProviderSpec:
     model: str
     provider: ModelProvider
     capabilities: ProviderCapabilities
+    rate_limit: RateLimitConfig | None = None
 
 
 @dataclass(frozen=True)
@@ -69,10 +71,11 @@ class Gateway:
         self,
         routes: dict[str, Route],
         providers: dict[str, ProviderSpec],
-        max_attempts_per_candidate: int = 2,
+        max_attempts_per_candidate: int = 4,
         sleep_fn=time.sleep,
         gate: ConcurrencyGate | None = None,
         gate_timeout: float = 0.0,
+        rate_limiter: PerModelRateLimiter | None = None,
     ) -> None:
         self.routes = routes
         self.providers = providers
@@ -80,6 +83,7 @@ class Gateway:
         self.sleep_fn = sleep_fn
         self.gate = gate
         self.gate_timeout = gate_timeout
+        self.rate_limiter = rate_limiter or PerModelRateLimiter()
         self.trace: list[GatewayTraceEvent] = []
 
     def _slot(self):
@@ -101,6 +105,17 @@ class Gateway:
             required = route.required_capabilities | request.required_capabilities
             if not self._capable(spec, required):
                 continue
+            rate_key = f"{spec.name}:{spec.model}"
+            if spec.rate_limit is not None:
+                decision = self.rate_limiter.allow(rate_key, spec.rate_limit)
+                if not decision.allowed:
+                    last_result = ModelResult(
+                        ok=False,
+                        error_code="rate_limited",
+                        retryable=True,
+                        retry_after_seconds=decision.retry_after_seconds,
+                    )
+                    continue
             for candidate_attempt in range(1, self.max_attempts_per_candidate + 1):
                 attempted += 1
                 started = time.monotonic()
@@ -133,14 +148,14 @@ class Gateway:
                     break
                 self.sleep_fn(min(2 ** (candidate_attempt - 1), 4) + random.random() / 10)
 
+        if last_result is not None:
+            return last_result
         if attempted == 0:
             return ModelResult(ok=False, error_code="capability_not_supported", retryable=False)
-        return last_result if last_result is not None else ModelResult(
-            ok=False, error_code="no_candidate", retryable=False
-        )
+        return ModelResult(ok=False, error_code="no_candidate", retryable=False)
 
     def stream(self, request: GatewayRequest) -> Iterator[ModelStreamEvent]:
-        """流式调用：首 token 前可 fallback，首 token 后只允许终态结束。"""
+        """流式调用：首 token 前可重试/fallback，首 token 后只允许终态结束。"""
         route = self.routes.get(request.route)
         if route is None:
             yield ModelStreamEvent(kind="done", error_code="unknown_route")
@@ -149,6 +164,7 @@ class Gateway:
         trace_id = request.trace_id or uuid.uuid4().hex
         attempted = 0
         last_error: str | None = None
+        stream_retryable = RETRYABLE | {"stream_incomplete", "stream_failed"}
 
         for name in route.candidates:
             spec = self.providers.get(name)
@@ -161,45 +177,61 @@ class Gateway:
             )
             if not self._capable(spec, required):
                 continue
+            rate_key = f"{spec.name}:{spec.model}"
+            if spec.rate_limit is not None:
+                decision = self.rate_limiter.allow(rate_key, spec.rate_limit)
+                if not decision.allowed:
+                    last_error = "rate_limited"
+                    continue
             stream_method = getattr(spec.provider, "stream", None)
             if stream_method is None:
                 continue
 
-            attempted += 1
-            started = time.monotonic()
-            emitted = False
-            try:
-                with self._slot():
-                    for event in stream_method(request.messages, request.options):
-                        if event.kind == "chunk":
-                            emitted = True
-                            yield event
-                        elif event.kind == "done":
-                            elapsed_ms = event.total_ms or (time.monotonic() - started) * 1000
-                            self.trace.append(
-                                GatewayTraceEvent(
-                                    trace_id=trace_id,
-                                    provider=spec.name,
-                                    model=spec.model,
-                                    attempt=attempted,
-                                    status="ok" if event.error_code is None else "failed",
-                                    error_code=event.error_code,
-                                    usage=event.usage,
-                                    total_ms=elapsed_ms,
-                                    ttft_ms=event.ttft_ms,
-                                    tenant_id=request.tenant_id,
+            for candidate_attempt in range(1, self.max_attempts_per_candidate + 1):
+                attempted += 1
+                started = time.monotonic()
+                emitted = False
+                retry_this = False
+                try:
+                    with self._slot():
+                        for event in stream_method(request.messages, request.options):
+                            if event.kind == "chunk":
+                                emitted = True
+                                yield event
+                            elif event.kind == "done":
+                                elapsed_ms = event.total_ms or (time.monotonic() - started) * 1000
+                                self.trace.append(
+                                    GatewayTraceEvent(
+                                        trace_id=trace_id,
+                                        provider=spec.name,
+                                        model=spec.model,
+                                        attempt=attempted,
+                                        status="ok" if event.error_code is None else "failed",
+                                        error_code=event.error_code,
+                                        usage=event.usage,
+                                        total_ms=elapsed_ms,
+                                        ttft_ms=event.ttft_ms,
+                                        tenant_id=request.tenant_id,
+                                    )
                                 )
-                            )
-                            if event.error_code is not None and not emitted:
-                                last_error = event.error_code
-                                break
-                            yield event
-                            return
-            except BackpressureError:
-                yield ModelStreamEvent(kind="done", error_code="backpressure")
-                return
-            except Exception:
-                if emitted:
+                                if event.error_code is not None:
+                                    last_error = event.error_code
+                                    if not emitted and event.error_code in stream_retryable:
+                                        if candidate_attempt < self.max_attempts_per_candidate:
+                                            self.sleep_fn(
+                                                min(2 ** (candidate_attempt - 1), 4)
+                                                + random.random() / 10
+                                            )
+                                            retry_this = True
+                                        break
+                                    yield event
+                                    return
+                                yield event
+                                return
+                except BackpressureError:
+                    yield ModelStreamEvent(kind="done", error_code="backpressure")
+                    return
+                except Exception:
                     self.trace.append(
                         GatewayTraceEvent(
                             trace_id=trace_id,
@@ -213,40 +245,37 @@ class Gateway:
                             tenant_id=request.tenant_id,
                         )
                     )
-                    yield ModelStreamEvent(kind="done", error_code="stream_failed")
-                    return
-                self.trace.append(
-                    GatewayTraceEvent(
-                        trace_id=trace_id,
-                        provider=spec.name,
-                        model=spec.model,
-                        attempt=attempted,
-                        status="failed",
-                        error_code="stream_failed",
-                        usage=None,
-                        total_ms=(time.monotonic() - started) * 1000,
-                        tenant_id=request.tenant_id,
-                    )
-                )
-                continue
+                    if emitted:
+                        yield ModelStreamEvent(kind="done", error_code="stream_failed")
+                        return
+                    last_error = "stream_failed"
+                    if candidate_attempt < self.max_attempts_per_candidate:
+                        self.sleep_fn(
+                            min(2 ** (candidate_attempt - 1), 4) + random.random() / 10
+                        )
+                        continue
+                    break
 
-            # 流没有显式终态
-            if emitted:
-                self.trace.append(
-                    GatewayTraceEvent(
-                        trace_id=trace_id,
-                        provider=spec.name,
-                        model=spec.model,
-                        attempt=attempted,
-                        status="failed",
-                        error_code="stream_incomplete",
-                        usage=None,
-                        total_ms=(time.monotonic() - started) * 1000,
-                        tenant_id=request.tenant_id,
+                # 流没有显式终态
+                if emitted:
+                    self.trace.append(
+                        GatewayTraceEvent(
+                            trace_id=trace_id,
+                            provider=spec.name,
+                            model=spec.model,
+                            attempt=attempted,
+                            status="failed",
+                            error_code="stream_incomplete",
+                            usage=None,
+                            total_ms=(time.monotonic() - started) * 1000,
+                            tenant_id=request.tenant_id,
+                        )
                     )
-                )
-                yield ModelStreamEvent(kind="done", error_code="stream_incomplete")
-                return
+                    yield ModelStreamEvent(kind="done", error_code="stream_incomplete")
+                    return
+                if retry_this:
+                    continue
+                break
 
         if attempted == 0:
             yield ModelStreamEvent(kind="done", error_code="capability_not_supported")
