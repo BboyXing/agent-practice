@@ -43,6 +43,25 @@ cp ../.env.example ../.env
 - `smoke_real_adapter.py`：用真实 DeepSeek 跑非流式 / SSE / 结构化 smoke。
 - `observability.py`：`CostLedger` 记录 token 成本；`Metrics` 记录成功率与 p95。
 - 运行：`../.venv/bin/python smoke_real_adapter.py`（需要 `.env`）。
+- 主备切换：`../.venv/bin/python smoke_fallback.py --mode normal` 验证主模型成功；`--mode fallback` 用无效 DeepSeek Key 强制主模型失败，验证 GPT 备用。
+
+主备真实验收前，在仓库根 `.env` 填：
+
+```text
+DEEPSEEK_API_KEY=...
+DEEPSEEK_MODEL=deepseek-chat
+OPENAI_API_KEY=...
+OPENAI_MODEL=你的 Responses 模型
+```
+
+然后分别运行：
+
+```bash
+../.venv/bin/python smoke_fallback.py --mode normal
+../.venv/bin/python smoke_fallback.py --mode fallback
+```
+
+`normal` 的 Trace 应只有 `deepseek`；`fallback` 的 Trace 应先出现 DeepSeek 的 `auth_error`，再出现 `openai` 成功。
 
 ## HTTP 启动与 curl 示例
 

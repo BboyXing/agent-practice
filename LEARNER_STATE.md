@@ -57,3 +57,4 @@
 - 真实 DeepSeek Adapter smoke 已通过（非流式/SSE/结构化）；Cost Ledger、成功率、p95 已有测试。
 - MiniGateway 已接入 PromptBundle（prompt_id + variables）；取消接口延后到 Day 9 Harness。
 - FastAPI、OpenAI Responses Adapter、按模型限流、3 次重试、`verify_assignment.py` 与 evidence 已落地。
+- 主备 normal smoke 已用 DeepSeek 验证；真实 fallback smoke 等待 `OPENAI_API_KEY`。

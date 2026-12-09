@@ -69,6 +69,8 @@ Day 1–4 已完成。Day 5 作业强化已完成（OpenAI live 待 Key）；取
 - [x] YAML 路由配置加载 + `routes.example.yaml`
 - [x] MiniGateway 结构化输出入口
 - [x] 真实 Adapter 切换（DeepSeek smoke：非流式/SSE/结构化均通过）
+- [x] 主备 normal smoke（DeepSeek 主模型成功，Trace 无 fallback）
+- [ ] 主备 fallback real smoke（OpenAI Key blocked）
 - [x] OpenAI Responses Adapter（input / text.format / typed SSE，离线测试通过）
 - [ ] OpenAI Responses 真实 smoke（缺少 Key，blocked）
 - [x] FastAPI `/v1/chat/completions` + `/healthz` + curl 示例
