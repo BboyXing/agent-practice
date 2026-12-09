@@ -47,7 +47,7 @@
 - `Gateway.generate` 与 `Gateway.stream` 都已接首 token 前同上游重试；首 token 后禁止重试/fallback。
 - 流式与结构化主链均已落地，统一走 Gateway 的能力检查与 repair。
 - 1.7 Mini LLM Gateway 已完成 chat/SSE/structured、YAML 路由、Prompt 文件版本和 FastAPI；第二章及之后未开始。
-- OpenAI Responses Adapter 已有离线测试；真实 smoke 缺少 `OPENAI_API_KEY` / `OPENAI_MODEL`，状态 blocked。
+- OpenAI Responses Adapter 已有离线测试；真实 smoke 由用户明确暂缓，不阻塞当前学习。
 
 ## 当前产物
 

@@ -1,6 +1,6 @@
 # PROGRESS（唯一进度真相源）
 
-BLOCKED: OpenAI Responses 真实验收缺少 `OPENAI_API_KEY` / `OPENAI_MODEL`（2026-12-09）；其余离线与 DeepSeek live 已完成。
+BLOCKED: （无）。OpenAI Responses 真实 smoke 由用户明确暂缓，不阻塞当前学习；离线 Adapter 测试已通过。
 
 路线：**B 完整版（夯实基础）**——12 个学习日 + Day 13 终验/缓冲。
 
@@ -13,7 +13,7 @@ BLOCKED: OpenAI Responses 真实验收缺少 `OPENAI_API_KEY` / `OPENAI_MODEL`�
 
 ## 当前位置
 
-Day 1–4 已完成。Day 5 作业强化已完成（OpenAI live 待 Key）；取消接口延后到 Day 9；下一阶段进入 Day 6 · 2.1 + 2.2。
+Day 1–5 当前范围已完成。OpenAI live 暂缓；取消接口延后到 Day 9。当前进入 Day 6 · 2.1 + 2.2。
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
@@ -70,9 +70,9 @@ Day 1–4 已完成。Day 5 作业强化已完成（OpenAI live 待 Key）；取
 - [x] MiniGateway 结构化输出入口
 - [x] 真实 Adapter 切换（DeepSeek smoke：非流式/SSE/结构化均通过）
 - [x] 主备 normal smoke（DeepSeek 主模型成功，Trace 无 fallback）
-- [ ] 主备 fallback real smoke（OpenAI Key blocked）
+- [x] 主备 fallback real smoke：用户明确暂缓；离线 fallback 已验证
 - [x] OpenAI Responses Adapter（input / text.format / typed SSE，离线测试通过）
-- [ ] OpenAI Responses 真实 smoke（缺少 Key，blocked）
+- [x] OpenAI Responses live smoke：用户明确暂缓；离线 Adapter 测试已通过
 - [x] FastAPI `/v1/chat/completions` + `/healthz` + curl 示例
 - [x] json_object / json_schema 校验与空/非法/截断处理
 - [x] 最多 3 次重试 + 按模型限流 + 429/Retry-After

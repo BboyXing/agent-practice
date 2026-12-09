@@ -69,7 +69,7 @@
 - [x] OpenAI Compatible API 与内部领域模型（chat + SSE + structured）
 - [x] Router / Adapter / Prompt Bundle / Evidence / Failure
 - [~] Mini LLM Gateway 七轮扩展（取消接口延后到 Day 9）
-- [~] 测试策略与掌握验收（81 tests；DeepSeek live 已通过，OpenAI live blocked）
+- [x] 测试策略与掌握验收（82 tests；DeepSeek live 已通过，OpenAI live 用户暂缓，离线已验证）
 
 ## 第二章（40k 字）
 
