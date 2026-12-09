@@ -5,7 +5,7 @@ import time
 import uuid
 from contextlib import nullcontext
 from dataclasses import dataclass, field
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
 from .messages import Message
 from .options import ModelOptions
@@ -15,6 +15,9 @@ from .result import ModelResult, TokenUsage
 from .streams import ModelStreamEvent
 from .backpressure import BackpressureError, ConcurrencyGate
 from .ratelimit import PerModelRateLimiter, RateLimitConfig
+
+if TYPE_CHECKING:
+    from .trace_store import TraceStore
 
 
 @dataclass(frozen=True)
@@ -62,6 +65,9 @@ class GatewayTraceEvent:
     total_ms: float
     ttft_ms: float | None = None
     tenant_id: str = "default"
+    route: str = ""
+    finish_reason: str | None = None
+    is_retry: bool = False
 
 
 class Gateway:
@@ -76,6 +82,7 @@ class Gateway:
         gate: ConcurrencyGate | None = None,
         gate_timeout: float = 0.0,
         rate_limiter: PerModelRateLimiter | None = None,
+        trace_store: "TraceStore | None" = None,
     ) -> None:
         self.routes = routes
         self.providers = providers
@@ -84,7 +91,13 @@ class Gateway:
         self.gate = gate
         self.gate_timeout = gate_timeout
         self.rate_limiter = rate_limiter or PerModelRateLimiter()
+        self.trace_store = trace_store
         self.trace: list[GatewayTraceEvent] = []
+
+    def _record_trace(self, event: GatewayTraceEvent) -> None:
+        self.trace.append(event)
+        if self.trace_store is not None:
+            self.trace_store.record(event)
 
     def _slot(self):
         return self.gate.slot(self.gate_timeout) if self.gate is not None else nullcontext()
@@ -109,6 +122,20 @@ class Gateway:
             if spec.rate_limit is not None:
                 decision = self.rate_limiter.allow(rate_key, spec.rate_limit)
                 if not decision.allowed:
+                    self._record_trace(
+                        GatewayTraceEvent(
+                            trace_id=trace_id,
+                            provider=spec.name,
+                            model=spec.model,
+                            attempt=0,
+                            status="failed",
+                            error_code="rate_limited",
+                            usage=None,
+                            total_ms=0.0,
+                            tenant_id=request.tenant_id,
+                            route=request.route,
+                        )
+                    )
                     last_result = ModelResult(
                         ok=False,
                         error_code="rate_limited",
@@ -125,7 +152,7 @@ class Gateway:
                 except BackpressureError:
                     return ModelResult(ok=False, error_code="backpressure", retryable=True)
                 elapsed_ms = (time.monotonic() - started) * 1000
-                self.trace.append(
+                self._record_trace(
                     GatewayTraceEvent(
                         trace_id=trace_id,
                         provider=spec.name,
@@ -136,6 +163,11 @@ class Gateway:
                         usage=result.usage,
                         total_ms=elapsed_ms,
                         tenant_id=request.tenant_id,
+                        route=request.route,
+                        finish_reason=(
+                            result.finish_reason.value if result.finish_reason else None
+                        ),
+                        is_retry=candidate_attempt > 1,
                     )
                 )
                 if result.ok:
@@ -181,6 +213,20 @@ class Gateway:
             if spec.rate_limit is not None:
                 decision = self.rate_limiter.allow(rate_key, spec.rate_limit)
                 if not decision.allowed:
+                    self._record_trace(
+                        GatewayTraceEvent(
+                            trace_id=trace_id,
+                            provider=spec.name,
+                            model=spec.model,
+                            attempt=0,
+                            status="failed",
+                            error_code="rate_limited",
+                            usage=None,
+                            total_ms=0.0,
+                            tenant_id=request.tenant_id,
+                            route=request.route,
+                        )
+                    )
                     last_error = "rate_limited"
                     continue
             stream_method = getattr(spec.provider, "stream", None)
@@ -200,7 +246,7 @@ class Gateway:
                                 yield event
                             elif event.kind == "done":
                                 elapsed_ms = event.total_ms or (time.monotonic() - started) * 1000
-                                self.trace.append(
+                                self._record_trace(
                                     GatewayTraceEvent(
                                         trace_id=trace_id,
                                         provider=spec.name,
@@ -212,6 +258,13 @@ class Gateway:
                                         total_ms=elapsed_ms,
                                         ttft_ms=event.ttft_ms,
                                         tenant_id=request.tenant_id,
+                                        route=request.route,
+                                        finish_reason=(
+                                            event.finish_reason.value
+                                            if event.finish_reason
+                                            else None
+                                        ),
+                                        is_retry=candidate_attempt > 1,
                                     )
                                 )
                                 if event.error_code is not None:
@@ -232,7 +285,7 @@ class Gateway:
                     yield ModelStreamEvent(kind="done", error_code="backpressure")
                     return
                 except Exception:
-                    self.trace.append(
+                    self._record_trace(
                         GatewayTraceEvent(
                             trace_id=trace_id,
                             provider=spec.name,
@@ -243,6 +296,8 @@ class Gateway:
                             usage=None,
                             total_ms=(time.monotonic() - started) * 1000,
                             tenant_id=request.tenant_id,
+                            route=request.route,
+                            is_retry=candidate_attempt > 1,
                         )
                     )
                     if emitted:
@@ -258,7 +313,7 @@ class Gateway:
 
                 # 流没有显式终态
                 if emitted:
-                    self.trace.append(
+                    self._record_trace(
                         GatewayTraceEvent(
                             trace_id=trace_id,
                             provider=spec.name,
@@ -269,6 +324,8 @@ class Gateway:
                             usage=None,
                             total_ms=(time.monotonic() - started) * 1000,
                             tenant_id=request.tenant_id,
+                            route=request.route,
+                            is_retry=candidate_attempt > 1,
                         )
                     )
                     yield ModelStreamEvent(kind="done", error_code="stream_incomplete")

@@ -78,6 +78,7 @@ Day 1–4 已完成。Day 5 作业强化已完成（OpenAI live 待 Key）；取
 - [x] 最多 3 次重试 + 按模型限流 + 429/Retry-After
 - [x] Prompt 文件存储 v1/v2/再次引用 v1
 - [x] `verify_assignment.py` + `evidence/assignment1.json`
+- [x] SQLite `TraceStore`：每次 attempt 写入 `data/trace.db`
 - [x] PromptBundle 接入 MiniGateway（prompt_id + variables）
 - [ ] MiniGateway 取消接口（延后到 Day 9 Harness）
 - [x] 验收：2 分钟讲清主链；Fake/真实 Adapter 可切换；失败边界有测试

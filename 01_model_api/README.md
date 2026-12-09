@@ -63,6 +63,21 @@ OPENAI_MODEL=你的 Responses 模型
 
 `normal` 的 Trace 应只有 `deepseek`；`fallback` 的 Trace 应先出现 DeepSeek 的 `auth_error`，再出现 `openai` 成功。
 
+## Trace 落盘
+
+FastAPI 启动后，每个 Gateway attempt 都会写入 `01_model_api/data/trace.db`。查询：
+
+```bash
+sqlite3 data/trace.db \
+  'select trace_id, route, provider, model, attempt, status, error_code, ttft_ms, is_retry from gateway_traces order by id desc limit 20;'
+```
+
+也可以通过 HTTP 查询：
+
+```bash
+curl -s 'http://127.0.0.1:8000/v1/traces?trace_id=你的trace_id'
+```
+
 ## HTTP 启动与 curl 示例
 
 ```bash

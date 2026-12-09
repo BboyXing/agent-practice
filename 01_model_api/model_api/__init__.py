@@ -25,6 +25,7 @@ from .config import build_mini_gateway, load_provider_settings, load_routes
 from .observability import CostEntry, CostLedger, Metrics, ModelPrice
 from .backpressure import BackpressureError, ConcurrencyGate
 from .ratelimit import PerModelRateLimiter, RateDecision, RateLimitConfig
+from .trace_store import TraceStore
 
 __all__ = [
     "Message",
@@ -68,4 +69,5 @@ __all__ = [
     "PerModelRateLimiter",
     "RateDecision",
     "RateLimitConfig",
+    "TraceStore",
 ]

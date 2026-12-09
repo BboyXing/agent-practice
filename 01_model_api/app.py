@@ -16,6 +16,7 @@ from model_api import (
     ProviderCapabilities,
     ProviderSpec,
     RateLimitConfig,
+    TraceStore,
     build_mini_gateway,
     load_provider_settings,
     load_routes,
@@ -60,10 +61,12 @@ def build_app() -> FastAPI:
         ),
     }
     registry = load_prompt_registry(Path(__file__).with_name("prompts") / "ticket.yaml")
+    trace_store = TraceStore(Path(__file__).with_name("data") / "trace.db")
     gateway = Gateway(
         load_routes(config_path),
         providers,
         rate_limiter=PerModelRateLimiter(),
+        trace_store=trace_store,
     )
     return create_app(MiniGateway(gateway, prompt_registry=registry))
 
@@ -74,6 +77,13 @@ def create_app(mini: MiniGateway) -> FastAPI:
     @app.get("/healthz")
     def healthz():
         return {"ok": True}
+
+    @app.get("/v1/traces")
+    def traces(trace_id: str | None = None):
+        store = mini.gateway.trace_store
+        if store is None:
+            return {"traces": []}
+        return {"traces": store.list_traces(trace_id)}
 
     @app.post("/v1/chat/completions")
     def chat_completions(payload: dict):
