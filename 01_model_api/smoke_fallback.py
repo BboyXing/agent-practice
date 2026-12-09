@@ -13,6 +13,7 @@ from model_api import (
     ProviderCapabilities,
     ProviderSpec,
     Route,
+    TraceStore,
 )
 
 
@@ -53,10 +54,12 @@ def main() -> None:
             ProviderCapabilities(supports_streaming=True, supports_json_schema=True),
         ),
     }
+    store = TraceStore(Path(__file__).with_name("data") / "trace.db")
     gateway = Gateway(
         {"default": Route("default", (primary_name, "openai"))},
         providers,
         sleep_fn=lambda _: None,
+        trace_store=store,
     )
     mini = MiniGateway(gateway)
     request = {
@@ -69,6 +72,8 @@ def main() -> None:
     response = mini.chat_completions(request)
     print("result:", response.get("choices", [{}])[0].get("message", {}).get("content", response))
     print("trace:", [(e.provider, e.attempt, e.error_code) for e in gateway.trace])
+    print("sqlite rows:", store.list_traces())
+    store.close()
 
 
 if __name__ == "__main__":
