@@ -13,7 +13,7 @@ BLOCKED: （无）。OpenAI Responses 真实 smoke 由用户明确暂缓，不�
 
 ## 当前位置
 
-Day 1–5 当前范围已完成。OpenAI live 暂缓；取消接口延后到 Day 9。当前进入 Day 6 · 2.1 + 2.2。
+Day 1–5 当前范围已完成。OpenAI live 暂缓；取消与断点续传已落地。当前进入 Day 6 · 2.1 + 2.2。
 
 ## Day 1 · 12/07 · 第一章 1.1 + 1.2
 
@@ -80,7 +80,9 @@ Day 1–5 当前范围已完成。OpenAI live 暂缓；取消接口延后到 Day
 - [x] `verify_assignment.py` + `evidence/assignment1.json`
 - [x] SQLite `TraceStore`：每次 attempt 写入 `data/trace.db`
 - [x] PromptBundle 接入 MiniGateway（prompt_id + variables）
-- [ ] MiniGateway 取消接口（延后到 Day 9 Harness）
+- [x] Gateway 流取消 + 独立 Run API
+- [x] SQLite RunStore：`data/runs.db` 的 runs / run_events
+- [x] RunEventType.CANCELLED 与唯一终态
 - [x] 验收：2 分钟讲清主链；Fake/真实 Adapter 可切换；失败边界有测试
 
 ## Day 6 · 12/12 · 第二章 2.1 + 2.2

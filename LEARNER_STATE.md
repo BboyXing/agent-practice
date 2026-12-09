@@ -52,10 +52,10 @@
 ## 当前产物
 
 - `01_model_api`：Adapter、SSE、TTFT、结构化输出、retry、RunEvent/EventStore/SSE Gateway、PromptBundle/Registry、repair loop、Gateway。
-- 82 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
+- 85 个 pytest 全绿；`demo.py` 非流式/流式/结构化真跑通；`lessons/01_model_adapter.html`。
 - MiniGateway 已支持 OpenAI 兼容 `chat.completions`、SSE 流式、YAML 路由配置。
 - 真实 DeepSeek Adapter smoke 已通过（非流式/SSE/结构化）；Cost Ledger、成功率、p95 已有测试。
-- MiniGateway 已接入 PromptBundle（prompt_id + variables）；取消接口延后到 Day 9 Harness。
+- MiniGateway 已接入 PromptBundle；独立 Run API、取消和 SQLite 断点续传已完成。
 - FastAPI、OpenAI Responses Adapter、按模型限流、3 次重试、`verify_assignment.py` 与 evidence 已落地。
 - 主备 normal smoke 已用 DeepSeek 验证；真实 fallback smoke 等待 `OPENAI_API_KEY`。
 - Trace 已落 SQLite：`01_model_api/data/trace.db`，每次 Gateway attempt 一行。

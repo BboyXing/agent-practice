@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from model_api import (
@@ -16,7 +16,11 @@ from model_api import (
     ProviderCapabilities,
     ProviderSpec,
     RateLimitConfig,
+    RunManager,
+    RunRequestError,
+    RunStore,
     TraceStore,
+    encode_sse,
     build_mini_gateway,
     load_provider_settings,
     load_routes,
@@ -62,16 +66,18 @@ def build_app() -> FastAPI:
     }
     registry = load_prompt_registry(Path(__file__).with_name("prompts") / "ticket.yaml")
     trace_store = TraceStore(Path(__file__).with_name("data") / "trace.db")
+    run_store = RunStore(Path(__file__).with_name("data") / "runs.db")
     gateway = Gateway(
         load_routes(config_path),
         providers,
         rate_limiter=PerModelRateLimiter(),
         trace_store=trace_store,
     )
-    return create_app(MiniGateway(gateway, prompt_registry=registry))
+    mini = MiniGateway(gateway, prompt_registry=registry)
+    return create_app(mini, RunManager(mini, run_store))
 
 
-def create_app(mini: MiniGateway) -> FastAPI:
+def create_app(mini: MiniGateway, run_manager: RunManager | None = None) -> FastAPI:
     app = FastAPI(title="01 Model API Gateway")
 
     @app.get("/healthz")
@@ -84,6 +90,80 @@ def create_app(mini: MiniGateway) -> FastAPI:
         if store is None:
             return {"traces": []}
         return {"traces": store.list_traces(trace_id)}
+
+    @app.post("/v1/runs")
+    def create_run(payload: dict):
+        if run_manager is None:
+            return JSONResponse(
+                {"error": {"type": "unavailable", "message": "RunManager 未配置", "status": 503}},
+                status_code=503,
+            )
+        try:
+            run_id = run_manager.create(payload)
+        except RunRequestError as exc:
+            return JSONResponse(exc.error, status_code=400)
+        return {"run_id": run_id, "status": "running"}
+
+    @app.get("/v1/runs/{run_id}")
+    def get_run(run_id: str):
+        if run_manager is None:
+            return JSONResponse(
+                {"error": {"type": "unavailable", "message": "RunManager 未配置", "status": 503}},
+                status_code=503,
+            )
+        run = run_manager.get(run_id)
+        if run is None:
+            return JSONResponse(
+                {"error": {"type": "not_found", "message": "run not found", "status": 404}},
+                status_code=404,
+            )
+        return run
+
+    @app.get("/v1/runs/{run_id}/events")
+    def get_run_events(run_id: str, request: Request, after: int = 0):
+        if run_manager is None or run_manager.get(run_id) is None:
+            return JSONResponse(
+                {"error": {"type": "not_found", "message": "run not found", "status": 404}},
+                status_code=404,
+            )
+        last_event_id = request.headers.get("Last-Event-ID")
+        if last_event_id is not None:
+            try:
+                after = int(last_event_id)
+            except ValueError:
+                return JSONResponse(
+                    {
+                        "error": {
+                            "type": "invalid_request",
+                            "message": "Last-Event-ID 必须是整数",
+                            "status": 400,
+                        }
+                    },
+                    status_code=400,
+                )
+        return StreamingResponse(
+            (encode_sse(event) for event in run_manager.events(run_id, after)),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
+    @app.post("/v1/runs/{run_id}/cancel")
+    def cancel_run(run_id: str):
+        if run_manager is None:
+            return JSONResponse(
+                {"error": {"type": "unavailable", "message": "RunManager 未配置", "status": 503}},
+                status_code=503,
+            )
+        run = run_manager.cancel(run_id)
+        if run is None:
+            return JSONResponse(
+                {"error": {"type": "not_found", "message": "run not found", "status": 404}},
+                status_code=404,
+            )
+        return run
 
     @app.post("/v1/chat/completions")
     def chat_completions(payload: dict):

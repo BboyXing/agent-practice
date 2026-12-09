@@ -26,6 +26,8 @@ from .observability import CostEntry, CostLedger, Metrics, ModelPrice
 from .backpressure import BackpressureError, ConcurrencyGate
 from .ratelimit import PerModelRateLimiter, RateDecision, RateLimitConfig
 from .trace_store import TraceStore
+from .run_store import RunStatus, RunStore
+from .run_manager import RunManager, RunRequestError
 
 __all__ = [
     "Message",
@@ -70,4 +72,8 @@ __all__ = [
     "RateDecision",
     "RateLimitConfig",
     "TraceStore",
+    "RunStatus",
+    "RunStore",
+    "RunManager",
+    "RunRequestError",
 ]

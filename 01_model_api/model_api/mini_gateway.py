@@ -56,6 +56,9 @@ class MiniGateway:
 
         return GatewayRequest(route=route, messages=messages, options=options), None
 
+    def build_request(self, payload: dict[str, Any]) -> tuple[GatewayRequest | None, dict | None]:
+        return self._build_request(payload)
+
     def chat_completions(self, payload: dict[str, Any]) -> dict[str, Any]:
         request, error = self._build_request(payload)
         if error is not None or request is None:

@@ -10,6 +10,7 @@ class RunEventType(StrEnum):
     CHUNK = "chunk"
     DONE = "done"
     ERROR = "error"
+    CANCELLED = "cancelled"
 
 
 @dataclass(frozen=True)
@@ -26,7 +27,11 @@ class RunEvent:
 
     @property
     def terminal(self) -> bool:
-        return self.type in (RunEventType.DONE, RunEventType.ERROR)
+        return self.type in (
+            RunEventType.DONE,
+            RunEventType.ERROR,
+            RunEventType.CANCELLED,
+        )
 
     def as_dict(self) -> dict:
         data: dict = {

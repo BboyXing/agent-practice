@@ -78,6 +78,38 @@ sqlite3 data/trace.db \
 curl -s 'http://127.0.0.1:8000/v1/traces?trace_id=你的trace_id'
 ```
 
+## Run API：取消与断点续传
+
+创建可恢复 Run：
+
+```bash
+RUN_ID=$(curl -s http://127.0.0.1:8000/v1/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"deepseek","messages":[{"role":"user","content":"写一段解释"}]}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["run_id"])')
+```
+
+订阅/重放（`Last-Event-ID` 表示已处理到哪条）：
+
+```bash
+curl -N http://127.0.0.1:8000/v1/runs/$RUN_ID/events \
+  -H 'Last-Event-ID: 2'
+```
+
+查询状态与取消：
+
+```bash
+curl -s http://127.0.0.1:8000/v1/runs/$RUN_ID
+curl -s -X POST http://127.0.0.1:8000/v1/runs/$RUN_ID/cancel
+```
+
+Run 与事件保存在 `data/runs.db`：
+
+```bash
+sqlite3 data/runs.db \
+  'select run_id, status, last_seq, error_code from runs order by updated_at desc;'
+```
+
 ## HTTP 启动与 curl 示例
 
 ```bash
